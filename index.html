@@ -2,569 +2,1118 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>4 Flags – Kommandozentrale</title>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,sans-serif;background:#101820;color:#e8eef4;display:flex;flex-direction:column;align-items:center}
-header{width:100%;max-width:600px;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;gap:6px}
-h1{font-size:17px;margin:0}
-.stat{text-align:center;font-size:11px;opacity:.9}
-.stat b{display:block;font-size:18px}
-#board{display:grid;grid-template-columns:repeat(20,1fr);width:min(100vw,600px);aspect-ratio:1;background:#2e4a2e;border:2px solid #000}
-.cell{position:relative;border:1px solid rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-size:clamp(8px,2.6vw,15px);cursor:pointer;user-select:none;background:#3a5f3a;overflow:hidden}
-.cell.neutral{background:#6b6f4e}
-.cell.forest{background:#1e4620}.cell.building{background:#7a6a55}.cell.mountain{background:#6e6e6e}.cell.water{background:#24507a}
-.cell.fog{filter:brightness(.35) saturate(.4)}
-.cell.move{box-shadow:inset 0 0 0 3px #ffd94d}
-.cell.attack{box-shadow:inset 0 0 0 3px #ff4444}
-.cell.selected{box-shadow:inset 0 0 0 3px #fff}
-.unit{width:92%;height:92%;border-radius:22%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;border:1px solid rgba(0,0,0,.6);font-weight:700}
-.unit small{font-size:clamp(6px,1.8vw,10px);font-weight:800}
-.unit.green{background:#2e9e4f}.unit.brown{background:#8a5a2b}.unit.purple{background:#8e44ad}.unit.goal{background:#c9a227}
-.unit.enemy{outline:2px solid #e33;outline-offset:-2px}
-.unit .dmg{color:#ffe1e1;background:#a00;border-radius:4px;padding:0 2px}
-#panel{width:100%;max-width:600px;padding:8px 10px}
-#info{background:#1b2836;border-radius:10px;padding:8px 10px;min-height:52px;font-size:14px}
-#log{font-size:12px;opacity:.85;margin-top:6px;min-height:30px}
-button{background:#24507a;color:#fff;border:0;border-radius:8px;padding:9px 12px;font-size:14px;margin:3px 2px;cursor:pointer}
-button:disabled{opacity:.4}
-button.on{background:#c9a227;color:#000}
-#tray{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px}
-#tray button{font-size:11px;padding:6px 7px;background:#2c3e50}
-#tray button.on{background:#c9a227;color:#000}
-#overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:9;text-align:center}
-#overlay h2{font-size:42px;margin:0 0 10px}
+<style>:root{--bg:#07080a;--text:#eee;--accent:#00ff66;--accent-dim:#00ff6640;--enemy:#ff3b3b;--enemy-dim:#ff3b3b40;--ui-border:#333;--ui-panel:#14161a;--move-hint:rgba(0,255,102,.22);--attack-hint:rgba(255,59,59,.55);--special-hint:rgba(255,180,0,.5);--turn-player:#00ff66;--turn-enemy:#ff3b3b;--gold:#ffd23f;--shadow:0 0 30px rgba(0,0,0,.8)}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body,html{margin:0;padding:0;background:radial-gradient(ellipse at 50% 0%,#111318 0%,#07080a 70%);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;overflow:hidden;height:100vh;width:100vw;display:flex;justify-content:center;align-items:center;touch-action:none}#introScreen,#startScreen{position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:10vh;cursor:pointer;background:radial-gradient(ellipse at 50% 30%,#161a20 0%,#07080a 80%);overflow:hidden}#introScreen .intro-logo,#startScreen .start-logo{width:92vw;max-width:750px;height:auto;border-radius:16px;filter:drop-shadow(0 0 50px rgba(0,255,102,.4));margin-bottom:30px;z-index:1;position:relative}#startScreen{z-index:100;display:none}.click-prompt{font-size:24px;color:var(--accent);font-weight:bold;text-shadow:0 0 15px var(--accent);animation:blink 1.5s infinite;padding:20px 50px;letter-spacing:1px;z-index:2;position:relative}@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}#startBtn{padding:20px 50px;font-size:22px;background:linear-gradient(160deg,#00ff66,#00b34a);color:#04220f;border:none;border-radius:12px;cursor:pointer;font-weight:900;letter-spacing:1px;opacity:0;transform:scale(.5);outline:none;box-shadow:0 0 30px var(--accent-dim);z-index:2;position:relative}.btn-appear{animation:popIn .8s cubic-bezier(.175,.885,.32,1.275) forwards}@keyframes popIn{to{opacity:1;transform:scale(1)}}#gameContainer{display:none;flex-direction:column;align-items:center;justify-content:center;gap:.4vh;width:100vw;height:100vh;padding:2px 0;overflow:hidden;box-sizing:border-box}#topBanner{width:100vw;height:6vh;background:linear-gradient(180deg,#15181d,#0d0f12);border-bottom:1px solid var(--ui-border);display:flex;align-items:center;justify-content:center;padding:0;box-sizing:border-box;position:relative;overflow:hidden}#topBanner .banner-logo{height:85%;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 0 10px rgba(0,255,102,.4));z-index:0}#topBanner #helpBtn{position:absolute;right:10px;background:rgba(255,255,255,.05);border:1px solid #444;color:#aaa;border-radius:50%;width:24px;height:24px;font-size:13px;cursor:pointer;line-height:1;z-index:5;transition:all .3s;backdrop-filter:blur(4px)}#topBanner #helpBtn:hover{background:rgba(255,255,255,.12);color:#fff;border-color:var(--accent)}#flagBar{width:100vw;height:4.6vh;padding:0 10px;box-sizing:border-box;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:rgba(0,0,0,.3);backdrop-filter:blur(4px);border-bottom:1px solid rgba(255,255,255,.04)}#turnIndicator{font-weight:bold;font-size:.78rem;padding:4px 14px;border-radius:20px;background:rgba(0,0,0,.7);border:1px solid var(--accent);white-space:nowrap;letter-spacing:.5px;backdrop-filter:blur(4px);transition:all .3s}.flag-group{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}.flag-label{font-size:8px;letter-spacing:1.5px;opacity:.6;text-transform:uppercase}.flag-counter{font-size:22px;font-weight:900;text-shadow:0 0 15px currentColor;letter-spacing:1px;transition:all .3s}#pFlags{color:var(--accent)}#eFlags{color:var(--enemy)}#board{display:grid;grid-template-columns:repeat(20,1fr);grid-template-rows:repeat(20,1fr);width:min(100vw,73vh);aspect-ratio:1/1;border:2px solid rgba(255,255,255,.06);background:#050505;position:relative;flex-shrink:0;margin:0 auto;box-shadow:0 0 60px rgba(0,255,102,.06),inset 0 0 60px rgba(0,255,102,.02);border-radius:4px}.tile{position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:visible;transition:filter .15s,transform .1s}.tile:active{transform:scale(.96)}.tile:hover{filter:brightness(1.15)}.t-normA{background:#7fb742}.t-normB{background:#719f3a}.t-wald{background:linear-gradient(160deg,#1f4d38,#173a2a)}.t-berg{background:linear-gradient(160deg,#9a9a9a,#767676)}.terrain-emoji{position:absolute;font-size:2.2vmin;pointer-events:none;z-index:1;opacity:.5;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}.tile.move-target::after{content:'';position:absolute;inset:0;background:var(--move-hint);border:1px solid var(--accent);z-index:2;pointer-events:none;box-shadow:0 0 20px var(--accent-dim);animation:pulseMove 1.2s infinite alternate}@keyframes pulseMove{0%{opacity:.5}100%{opacity:1}}.tile.attack-target::after{content:'⚔️';position:absolute;inset:0;background:var(--attack-hint);border:3px solid #ff0000;box-shadow:inset 0 0 20px #f00,0 0 30px #f00;z-index:10;pointer-events:none;display:flex;justify-content:center;align-items:center;font-size:2.8vmin;animation:pulseAttack .3s infinite alternate}.tile.special-target::after{content:'🎯';position:absolute;inset:0;background:var(--special-hint);border:3px solid var(--gold);box-shadow:inset 0 0 20px var(--gold),0 0 30px var(--gold);z-index:10;pointer-events:none;display:flex;justify-content:center;align-items:center;font-size:2.8vmin;animation:pulseAttack .4s infinite alternate}@keyframes pulseAttack{0%{opacity:.6;transform:scale(.9)}100%{opacity:1;transform:scale(1.1)}}.kill-fx{position:absolute;inset:-50%;z-index:100;pointer-events:none;background:radial-gradient(circle,#fff 10%,#ff3b00 40%,transparent 70%);border-radius:50%;animation:killAnim .6s ease-out forwards}@keyframes killAnim{0%{transform:scale(0);opacity:1}50%{opacity:1}100%{transform:scale(2.8);opacity:0}}.ranged-fx{position:absolute;height:3px;background:linear-gradient(90deg,var(--gold),transparent);transform-origin:0 50%;z-index:99;pointer-events:none;box-shadow:0 0 15px var(--gold);animation:rangedFade .5s ease-out forwards}@keyframes rangedFade{0%{opacity:1}100%{opacity:0}}.piece{position:absolute;inset:3%;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:2.8vmin;font-weight:bold;color:#111;text-shadow:0 0 8px rgba(255,255,255,.9);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#dcdcdc);border:2px solid rgba(255,255,255,.4);box-shadow:0 3px 8px rgba(0,0,0,.6);transition:transform .25s cubic-bezier(.175,.885,.32,1.275),box-shadow .3s}.piece.moving{transform:scale(1.2);transition:transform .35s cubic-bezier(.175,.885,.32,1.275)}.piece svg{display:block;width:78%;height:78%;filter:drop-shadow(0 1px 3px rgba(0,0,0,.9))}.piece-player{border-color:var(--accent);box-shadow:0 0 12px var(--accent-dim),0 3px 8px rgba(0,0,0,.6)}.piece-enemy{border-color:var(--enemy);box-shadow:0 0 12px var(--enemy-dim),0 3px 8px rgba(0,0,0,.6);transition:border-color .3s,box-shadow .3s}.piece-enemy.revealed{border-color:#ff8800;box-shadow:0 0 25px #ff8800}.selected-tile{outline:3px solid var(--gold);z-index:15;box-shadow:0 0 35px var(--gold),inset 0 0 35px rgba(255,215,0,.15);animation:selectedPulse 1.5s infinite alternate}@keyframes selectedPulse{0%{outline-color:var(--gold);box-shadow:0 0 25px var(--gold)}100%{outline-color:#ffaa00;box-shadow:0 0 45px #ffaa00}}#infoBox{width:100vw;height:8.5vh;background:linear-gradient(180deg,#1a1d24,#111318);border-top:2px solid rgba(255,255,255,.06);border-bottom:2px solid rgba(255,255,255,.06);display:flex;align-items:center;padding:6px 12px;box-sizing:border-box;gap:10px;backdrop-filter:blur(4px)}#infoEmoji{font-size:6.6vh;min-width:6.6vh;height:6.6vh;text-align:center;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 10px rgba(0,255,102,.2))}#infoText{font-size:12.5px;line-height:1.25;flex:1;font-weight:300;letter-spacing:.3px}#infoText b{color:var(--accent);font-weight:600}.ability-txt{font-size:10.5px;color:#9aa;opacity:.8}#abilityBtn{display:none;background:linear-gradient(160deg,#3a2f00,#221b00);border:1px solid var(--gold);color:var(--gold);padding:5px 10px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:bold;white-space:nowrap;transition:all .3s;backdrop-filter:blur(4px)}#abilityBtn:hover{background:linear-gradient(160deg,#4a3f00,#322b00);box-shadow:0 0 20px var(--gold)}#musicToggle{background:rgba(255,255,255,.05);border:1px solid #444;color:#aaa;padding:4px 10px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1;transition:all .3s;backdrop-filter:blur(4px)}#musicToggle:hover{background:rgba(255,255,255,.12);color:#fff;border-color:var(--accent)}#controls{width:100vw;height:9.5vh;display:flex;gap:8px;margin-top:3px;transition:opacity .5s ease;padding:0 6px;box-sizing:border-box}#reserveBox{flex:1;background:rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.06);border-radius:10px;display:flex;align-items:center;overflow-x:auto;padding:6px 8px;gap:6px;backdrop-filter:blur(4px)}.reserve-item{display:flex;flex-direction:column;align-items:center;min-width:44px;cursor:pointer;border-radius:8px;padding:4px 6px;background:rgba(255,255,255,.03);font-size:10px;font-weight:bold;border:1px solid transparent;transition:all .25s;position:relative}.reserve-item:hover{background:rgba(255,255,255,.08);transform:translateY(-2px)}.reserve-item.active{border-color:var(--accent);background:var(--accent-dim);box-shadow:0 0 20px var(--accent-dim)}.reserve-item .emoji{font-size:22px;height:22px;width:22px;display:inline-flex;align-items:center;justify-content:center}.reserve-item .count{font-size:10.5px;color:#aaa;margin-top:1px}#autoPlaceBtn{width:92px;background:rgba(255,255,255,.05);border:2px solid var(--accent);color:var(--accent);border-radius:10px;font-weight:bold;cursor:pointer;font-size:9.5px;transition:all .3s;backdrop-filter:blur(4px);letter-spacing:.5px;line-height:1.2;padding:6px 4px}#autoPlaceBtn:hover{background:var(--accent-dim);box-shadow:0 0 30px var(--accent-dim);transform:scale(1.03)}#legendOverlay,#gameOverOverlay{position:fixed;inset:0;background:rgba(5,6,8,.92);z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;backdrop-filter:blur(8px)}#legendOverlay{justify-content:flex-start;padding-top:6vh}#legendBox{width:96%;max-width:520px;max-height:82vh;overflow-y:auto;background:rgba(20,22,26,.9);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:20px;box-shadow:0 0 60px rgba(0,0,0,.8);backdrop-filter:blur(8px)}#legendBox h2{margin:0 0 12px;color:var(--accent);font-size:18px;text-align:center;font-weight:300;letter-spacing:3px;text-transform:uppercase}.legend-row{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.04);transition:background .2s}.legend-row:hover{background:rgba(255,255,255,.03)}.legend-icon{width:32px;height:32px;min-width:32px;display:flex;align-items:center;justify-content:center;font-size:22px}.legend-txt{font-size:12px;line-height:1.3}.legend-stats{color:#8f8;font-size:11px;font-weight:500}#closeLegend{display:block;margin:16px auto 0;background:var(--accent);color:#04220f;border:none;padding:10px 32px;border-radius:10px;font-weight:bold;cursor:pointer;transition:all .3s;font-size:14px}#closeLegend:hover{transform:scale(1.05);box-shadow:0 0 30px var(--accent-dim)}#gameOverOverlay h1{font-size:36px;margin:0 0 10px;text-shadow:0 0 30px currentColor;font-weight:300;letter-spacing:2px}#gameOverOverlay p{color:#ccc;margin:0 0 24px;font-size:16px;opacity:.8}#restartBtn{background:linear-gradient(160deg,#00ff66,#00b34a);color:#04220f;border:none;padding:16px 40px;border-radius:12px;font-weight:900;font-size:16px;cursor:pointer;transition:all .3s;box-shadow:0 0 40px var(--accent-dim)}#restartBtn:hover{transform:scale(1.05);box-shadow:0 0 60px var(--accent-dim)}
+@media (max-width: 480px){
+  #introScreen .intro-logo, #startScreen .start-logo { width: 95vw; max-width: 100%; }
+  #topBanner{height:5vh}
+  #topBanner .banner-logo{height:80%}
+  .flag-counter{font-size:18px}
+  #infoEmoji{font-size:5vh;min-width:5vh;height:5vh}
+}
+
+/* Regelwerk-Zusätze: Klassenfarben, Nebel, Schadensanzeige */
+.piece.cls-green{border-color:#2ecc71!important;box-shadow:0 0 10px rgba(46,204,113,.55),0 3px 8px rgba(0,0,0,.6)}
+.piece.cls-brown{border-color:#a9743f!important;box-shadow:0 0 10px rgba(169,116,63,.6),0 3px 8px rgba(0,0,0,.6)}
+.piece.cls-purple{border-color:#b45cff!important;box-shadow:0 0 10px rgba(180,92,255,.6),0 3px 8px rgba(0,0,0,.6)}
+.tile.fog{filter:brightness(.45) saturate(.4)}
+.tile.fog .piece{visibility:hidden}
+.tile.fog .terrain-emoji{opacity:.35}
+.dmg-badge{position:absolute;bottom:-4px;right:-4px;background:#c0392b;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:0 4px;line-height:1.5;z-index:6;pointer-events:none}
 </style>
 </head>
 <body>
-<header>
-  <div class="stat">🚩 Du<b id="pFlags">0/4</b></div>
-  <div><h1>🎌 4 Flags</h1><div class="stat" id="turnInfo">Aufstellung</div></div>
-  <div class="stat">🚩 Gegner<b id="eFlags">0/4</b></div>
-</header>
-<div id="board"></div>
-<div id="panel">
-  <div id="info">Stelle deine 81 Figuren auf (untere Hälfte) oder nutze die Auto-Aufstellung.</div>
-  <div id="controls"></div>
-  <div id="tray"></div>
-  <div id="log"></div>
+<audio id="bgMusic" loop><source src="https://archive.org/download/WoO59PocoMotoBagatelleInAMinorFurElise/FrEliseWoo59.mp3" type="audio/mpeg"></audio>
+
+<!-- INTRO-BILDSCHIRM mit Logo -->
+<div id="introScreen">
+  <img class="intro-logo" src="https://i.picrd.com/images/4zR0hFe1Icq.jpg" alt="Logo">
+  <div class="click-prompt">Klicken zum Starten</div>
 </div>
-<div id="overlay"><h2 id="ovTitle">SIEG!</h2><p id="ovText"></p><button onclick="location.reload()">Neues Spiel</button></div>
+
+<!-- START-BILDSCHIRM mit Logo -->
+<div id="startScreen">
+  <img class="start-logo" src="https://i.picrd.com/images/4zR0hFe1Icq.jpg" alt="Logo">
+  <button id="startBtn">SPIEL STARTEN</button>
+</div>
+
+<!-- SPIEL-ANSICHT -->
+<div id="gameContainer">
+  <div id="topBanner">
+    <img class="banner-logo" src="https://i.picrd.com/images/4zR0hFe1Icq.jpg" alt="Logo">
+    <button id="helpBtn">❔</button>
+  </div>
+
+  <div id="flagBar">
+    <div class="flag-group" style="color:var(--accent)"><span class="flag-label">FLAGS PLAYER 1</span><span id="pFlags" class="flag-counter">0</span></div>
+    <div id="turnIndicator" style="color:var(--accent)">BEREITSTELLUNG</div>
+    <div class="flag-group" style="color:var(--enemy)"><span class="flag-label">FLAGS ENEMY</span><span id="eFlags" class="flag-counter">4</span></div>
+  </div>
+
+  <div id="board"></div>
+
+  <div id="infoBox">
+    <div id="infoEmoji">🎯</div>
+    <div id="infoText">System bereit.</div>
+    <button id="abilityBtn"></button>
+    <button id="musicToggle">🔇</button>
+  </div>
+
+  <div id="controls">
+    <div id="reserveBox"></div>
+    <button id="autoPlaceBtn">Zufällig<br>Aufstellen</button>
+  </div>
+</div>
+
+<!-- LEGENDEN-OVERLAY -->
+<div id="legendOverlay"><div id="legendBox"><h2>Einheiten &amp; Fähigkeiten</h2><div id="legendList"></div><button id="closeLegend">Schließen</button></div></div>
+
+<!-- GAME-OVER-OVERLAY -->
+<div id="gameOverOverlay"><h1>SIEG!</h1><p>Text</p><button id="restartBtn">Neues Spiel</button></div>
 
 <script>
-'use strict';
-/* ===== Daten ===== */
-const W=20,H=20;
-const T={
- private:{name:'Private',icon:'🔭',n:8,e:3,mv:2,cls:'green',ab:'Aufklärung: deckt bis 3 Feinde in Reichweite 3 auf (Sichtlinie).'},
- corporal:{name:'Corporal',icon:'⛑',n:8,e:5,mv:2,cls:'green',supDef:5,ab:'Verstärkung +5 für angrenzende Verbündete bei Verteidigung.'},
- sergeant:{name:'Sergeant',icon:'🎖',n:8,e:10,mv:2,cls:'green',supAtk:5,ab:'Sperrfeuer +5, wenn er neben dem angegriffenen Feind steht.'},
- lt2:{name:'2nd Lieutenant',icon:'⭐',n:4,e:15,mv:2,cls:'green',cmd:1,ab:'Kommandoradius 1 (Nebel lichten).'},
- lt1:{name:'1st Lieutenant',icon:'⭐',n:4,e:20,mv:2,cls:'green',cmd:1,ab:'Kommandoradius 1.'},
- captain:{name:'Captain',icon:'🌟',n:4,e:25,mv:2,cls:'green',cmd:2,ab:'Kommandoradius 2.'},
- major:{name:'Major',icon:'🌟',n:3,e:30,mv:2,cls:'green',cmd:3,ab:'Kommandoradius 3.'},
- ltcol:{name:'Lieutenant Colonel',icon:'💫',n:2,e:40,mv:2,cls:'green',cmd:3,ab:'Kommandoradius 3.'},
- colonel:{name:'Colonel',icon:'💫',n:2,e:50,mv:2,cls:'green',cmd:4,ab:'Kommandoradius 4.'},
- brigadier:{name:'Brigadier General',icon:'✨',n:1,e:60,mv:2,cls:'green',cmd:5,ab:'Kommandoradius 5.'},
- majgen:{name:'Major General',icon:'✨',n:1,e:80,mv:2,cls:'green',cmd:5,ab:'Kommandoradius 5.'},
- ltgen:{name:'Lieutenant General',icon:'👑',n:1,e:100,mv:2,cls:'green',cmd:6,ab:'Kommandoradius 6.'},
- general:{name:'General',icon:'👑',n:1,e:120,mv:2,cls:'green',cmd:6,ab:'Kommandoradius 6, +2 in eigener Hälfte.'},
- mine:{name:'Landmine',icon:'💣',n:4,e:2,mv:0,cls:'green',noAtk:1,ab:'Detonation: zerstört angreifende Infanterie, bleibt heil. Immun gegen Luft.'},
- ltank:{name:'Leichter Panzer',icon:'🛡',n:4,e:40,mv:3,cls:'brown',supDef:15,ab:'Verstärkung +15 bei Verteidigung. Blocken.'},
- htank:{name:'Schwerer Panzer',icon:'🛡',n:4,e:60,mv:3,cls:'brown',tieDef:1,ab:'Verteidigungsbonus bei Gleichstand. Blocken.'},
- arty:{name:'Feldhaubitze',icon:'🎯',n:3,e:2,mv:1,cls:'brown',arty:1,ab:'Artillerie: Salve 30 Schaden, Reichweite 2, jede Salve = 1 Aktion. Blocken.'},
- flak:{name:'Flakgeschütz',icon:'📡',n:3,e:2,mv:1,cls:'brown',noAtk:1,ab:'Reichweite 2: zerstört Lufteinheit automatisch, wenn sie die Flak angreift. Immun gegen Luft. Blocken.'},
- sperre:{name:'Panzersperre',icon:'🚧',n:4,e:2,mv:0,cls:'brown',noAtk:1,ab:'Verkeilung: zerstört angreifende Braun-Einheiten, bleibt heil. Immun gegen Luft. Blocken.'},
- uheli:{name:'Unterstützungshubschrauber',icon:'🚁',n:3,e:30,mv:4,cls:'purple',supAtk:15,ab:'Sperrfeuer +15. Fliegend.'},
- kheli:{name:'Kampfhubschrauber',icon:'🚁',n:3,e:60,mv:4,cls:'purple',tieAtk:1,ab:'Angriffsbonus bei Gleichstand. Fliegend.'},
- bomber:{name:'Jagdbomber',icon:'✈',n:1,e:70,mv:5,cls:'purple',tieAtk:1,ab:'Luftschlag 70 oder 35+35. Angriffsbonus. Immun gegen Grün. Fliegend.'},
- flag:{name:'Fahne',icon:'🚩',n:4,e:0,mv:0,cls:'goal',noAtk:1,ab:'Eroberungsziel: betreten zum Erobern.'},
- marker:{name:'Kommando-Marker',icon:'🎌',n:1,e:0,mv:0,cls:'goal',noAtk:1,ab:'Keine Sieg-Funktion, blockiert sein Feld.'}
+
+const CLS={INF:'infantry',VEH:'vehicle',STA:'static',AIR:'air',FLAG:'flag'};
+const U= {
+aufklaerer:{name:"Private",power:3,move:2,cls:CLS.INF,scoutRange:3,emoji:'<svg viewBox="0 0 100 100"><path d="M20 80C30 80 45 40 50 20C55 40 70 80 80 80C75 90 65 85 50 65C35 85 25 90 20 80Z" fill="black" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>',ability:"Aufklärung Reichweite 3 · Waldläufer 🟩"},
+sanitaeter:{name:"Corporal",power:5,move:2,cls:CLS.INF,supportDefense:5,emoji:'<svg viewBox="0 0 100 100"><path d="M25 30L50 15L75 30L65 35L50 25L35 35ZM25 50L50 35L75 50L65 55L50 45L35 55Z" fill="black" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>',ability:"Verstärkung +5 Verteidigung (angrenzend) · Waldläufer 🟩"},
+sergeant:{name:"Sergeant",power:10,move:2,cls:CLS.INF,suppressAttack:5,emoji:'<svg viewBox="0 0 100 100"><path d="M25 20L50 5L75 20L65 25L50 15L35 25ZM25 40L50 25L75 40L65 45L50 35L35 45ZM25 60L50 45L75 60L65 65L50 55L35 65Z" fill="black" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>',ability:"Sperrfeuer +5 Angriff (neben Ziel) · Waldläufer 🟩"},
+second_lieutenant:{name:"2nd Lieutenant",power:15,move:2,cls:CLS.INF,commandRadius:1,emoji:'<svg viewBox="0 0 100 100"><rect x="25" y="25" width="50" height="50" rx="5" fill="#FFD700" stroke="#B8860B" stroke-width="2"/></svg>',ability:"Kommandoradius 1 · Waldläufer"},
+first_lieutenant:{name:"1st Lieutenant",power:20,move:2,cls:CLS.INF,commandRadius:1,emoji:'<svg viewBox="0 0 100 100"><rect x="25" y="25" width="50" height="50" rx="5" fill="#C0C0C0" stroke="#808080" stroke-width="2"/></svg>',ability:"Kommandoradius 1 · Waldläufer"},
+captain:{name:"Captain",power:25,move:2,cls:CLS.INF,commandRadius:2,emoji:'<svg viewBox="0 0 100 100"><path d="M30 20L30 80L45 80L45 55L55 55L55 80L70 80L70 20L55 20L55 45L45 45L45 20Z" fill="#C0C0C0" stroke="#808080" stroke-width="2" stroke-linejoin="round"/></svg>',ability:"Kommandoradius 2 · Waldläufer"},
+major:{name:"Major",power:30,move:2,cls:CLS.INF,commandRadius:3,emoji:'<svg viewBox="0 0 100 100"><circle cx="50" cy="40" r="15" fill="#FFD700" stroke="#B8860B" stroke-width="2"/><circle cx="35" cy="60" r="15" fill="#FFD700" stroke="#B8860B" stroke-width="2"/><circle cx="65" cy="60" r="15" fill="#FFD700" stroke="#B8860B" stroke-width="2"/><circle cx="50" cy="80" r="15" fill="#FFD700" stroke="#B8860B" stroke-width="2"/><path d="M48 85L45 100L55 100L52 85" fill="#FFD700" stroke="#B8860B" stroke-width="2"/></svg>',ability:"Kommandoradius 3 · Waldläufer"},
+lieutenant_colonel:{name:"Lt. Colonel",power:40,move:2,cls:CLS.INF,commandRadius:3,emoji:'<svg viewBox="0 0 100 100"><circle cx="50" cy="40" r="15" fill="#C0C0C0" stroke="#808080" stroke-width="2"/><circle cx="35" cy="60" r="15" fill="#C0C0C0" stroke="#808080" stroke-width="2"/><circle cx="65" cy="60" r="15" fill="#C0C0C0" stroke="#808080" stroke-width="2"/><circle cx="50" cy="80" r="15" fill="#C0C0C0" stroke="#808080" stroke-width="2"/><path d="M48 85L45 100L55 100L52 85" fill="#C0C0C0" stroke="#808080" stroke-width="2"/></svg>',ability:"Kommandoradius 3 · Waldläufer"},
+colonel:{name:"Colonel",power:50,move:2,cls:CLS.INF,commandRadius:4,emoji:'<svg viewBox="0 0 100 100"><path d="M50 20C40 20 20 35 15 40C25 40 40 45 45 50C45 55 40 70 40 80L60 80L60 70C60 55 55 50 55 50C60 45 75 40 85 40C80 35 60 20 50 20Z" fill="#C0C0C0" stroke="#808080" stroke-width="2" stroke-linejoin="round"/></svg>',ability:"Kommandoradius 4 · Waldläufer"},
+brigadier:{name:"Brigadier",power:60,move:2,cls:CLS.INF,commandRadius:5,emoji:'<svg viewBox="0 0 100 100"><path d="M50 20L60 40L80 45L60 55L50 80L40 55L20 45L40 40Z" fill="#C0C0C0" stroke="#808080" stroke-width="2" stroke-linejoin="round"/></svg>',ability:"Kommandoradius 5 · Waldläufer"},
+major_general:{name:"Major General",power:80,move:2,cls:CLS.INF,commandRadius:5,emoji:'<svg viewBox="0 0 100 100"><defs><path id="sStar" d="M0-20L5-5L20 0L5 5L0 20L-5 5L-20 0L-5-5Z" fill="#C0C0C0" stroke="#808080" stroke-width="2" stroke-linejoin="round"/></defs><use href="#sStar" x="30" y="30"/><use href="#sStar" x="70" y="70"/></svg>',ability:"Kommandoradius 5 · Waldläufer"},
+lieutenant_general:{name:"Lt. General",power:100,move:2,cls:CLS.INF,commandRadius:6,emoji:'<svg viewBox="0 0 100 100"><defs><path id="sStar" d="M0-20L5-5L20 0L5 5L0 20L-5 5L-20 0L-5-5Z" fill="#C0C0C0" stroke="#808080" stroke-width="2" stroke-linejoin="round"/></defs><use href="#sStar" x="50" y="20"/><use href="#sStar" x="25" y="70"/><use href="#sStar" x="75" y="70"/></svg>',ability:"Kommandoradius 6 · Waldläufer"},
+general:{name:"General",power:120,move:2,cls:CLS.INF,commandRadius:6,emoji:'<svg viewBox="0 0 100 100"><defs><path id="sStar" d="M0-20L5-5L20 0L5 5L0 20L-5 5L-20 0L-5-5Z" fill="#C0C0C0" stroke="#808080" stroke-width="2" stroke-linejoin="round"/></defs><use href="#sStar" x="25" y="25"/><use href="#sStar" x="75" y="25"/><use href="#sStar" x="25" y="75"/><use href="#sStar" x="75" y="75"/></svg>',ability:"Kommandoradius 6 (+2 in eigener Hälfte) · Waldläufer"},
+landmine:{name:"Landmine",power:2,move:0,cls:CLS.INF,mine:!0,meleePower:0,immuneTo:['air'],emoji:'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="25" fill="black" stroke="white" stroke-width="2"/><circle cx="50" cy="50" r="6" fill="black" stroke="white" stroke-width="2"/><circle cx="50" cy="15" r="6" fill="black" stroke="white" stroke-width="2"/><circle cx="50" cy="85" r="6" fill="black" stroke="white" stroke-width="2"/><circle cx="15" cy="50" r="6" fill="black" stroke="white" stroke-width="2"/><circle cx="85" cy="50" r="6" fill="black" stroke="white" stroke-width="2"/></svg>',ability:"Detonation gg. Infanterie · Immun gg. Luft"},
+leichter_panzer:{name:"Leichter Panzer",power:40,move:3,cls:CLS.VEH,supportDefense:15,emoji:'<svg viewBox="0 0 100 100"><rect x="20" y="40" width="40" height="20" rx="10" fill="black" stroke="white" stroke-width="2"/><rect x="25" y="25" width="30" height="15" rx="5" fill="black" stroke="white" stroke-width="2"/><rect x="60" y="30" width="15" height="10" rx="5" fill="black" stroke="white" stroke-width="2"/></svg>',ability:"Panzerung +15 Verteidigung · Blockiert"},
+schwerer_panzer:{name:"Schwerer Panzer",power:60,move:3,cls:CLS.VEH,tieDefense:!0,emoji:'<svg viewBox="0 0 100 100"><rect x="15" y="45" width="50" height="20" rx="10" fill="black" stroke="white" stroke-width="2"/><rect x="25" y="30" width="30" height="15" rx="5" fill="black" stroke="white" stroke-width="2"/><rect x="55" y="35" width="30" height="10" rx="5" fill="black" stroke="white" stroke-width="2"/><line x1="20" y1="65" x2="60" y2="65" stroke="white" stroke-width="2" stroke-dasharray="5,5"/></svg>',ability:"Panzerung +25 Verteidigung · Blockiert"},
+feldhaubitze:{name:"Feldhaubitze",power:2,move:1,cls:CLS.VEH,meleePower:0,special:{type:'artillery',range:2,power:30},emoji:'<svg viewBox="0 0 100 100"><path d="M25 55L65 35L70 45L30 65Z" fill="black" stroke="white" stroke-width="2"/><rect x="15" y="60" width="30" height="20" rx="5" fill="black" stroke="white" stroke-width="2"/></svg>',ability:"Artillerieschlag Reichweite 3, Wirkung 30"},
+flak:{name:"Flakgeschütz",power:2,move:1,cls:CLS.VEH,meleePower:0,antiair:!0,immuneTo:['air'],emoji:'<svg viewBox="0 0 100 100"><rect x="30" y="55" width="40" height="20" rx="5" fill="black" stroke="white" stroke-width="2"/><rect x="35" y="35" width="30" height="20" rx="5" fill="black" stroke="white" stroke-width="2"/><rect x="20" y="25" width="25" height="8" rx="4" transform="rotate(45 20 25)" fill="black" stroke="white" stroke-width="2"/></svg>',ability:"Luftabwehr Reichweite 3, Wirkung 40 · Immun gg. Luft"},
+panzersperre:{name:"Panzersperre",power:2,move:0,cls:CLS.VEH,meleePower:0,barrier:!0,immuneTo:['air'],emoji:'<svg viewBox="0 0 100 100"><path d="M30 20L40 30L50 20L70 40L60 50L70 60L50 80L40 70L30 80L10 60L20 50L10 40Z" fill="black" stroke="white" stroke-width="2"/><path d="M20 20L25 25L30 20L25 15Z" fill="black" stroke="white" stroke-width="2"/><path d="M80 20L85 25L90 20L85 15Z" fill="black" stroke="white" stroke-width="2"/><path d="M20 80L25 85L30 80L25 75Z" fill="black" stroke="white" stroke-width="2"/><path d="M80 80L85 85L90 80L85 75Z" fill="black" stroke="white" stroke-width="2"/></svg>',ability:"Panzerung +30 Verteidigung · Immun gg. Luft"},
+u_helikopter:{name:"U-Heli",power:30,move:4,cls:CLS.AIR,flying:!0,suppressAttack:15,emoji:'<svg viewBox="0 0 100 100"><rect x="40" y="30" width="20" height="40" rx="5" fill="black" stroke="white" stroke-width="2"/><line x1="15" y1="25" x2="85" y2="75" stroke="white" stroke-width="2"/><line x1="85" y1="25" x2="15" y2="75" stroke="white" stroke-width="2"/></svg>',ability:"Sperrfeuer +15 Angriff · Fliegend"},
+kampfheli:{name:"Kampfheli",power:60,move:4,cls:CLS.AIR,flying:!0,tieAttack:!0,emoji:'<svg viewBox="0 0 100 100"><rect x="40" y="30" width="20" height="40" rx="5" fill="black" stroke="white" stroke-width="2"/><line x1="15" y1="25" x2="85" y2="75" stroke="white" stroke-width="2"/><line x1="85" y1="25" x2="15" y2="75" stroke="white" stroke-width="2"/><rect x="25" y="45" width="15" height="5" rx="2" fill="black" stroke="white" stroke-width="2"/><rect x="60" y="45" width="15" height="5" rx="2" fill="black" stroke="white" stroke-width="2"/></svg>',ability:"Angriffsbonus +20 · Fliegend"},
+jagdbomber:{name:"Jagdbomber",power:70,move:5,cls:CLS.AIR,flying:!0,tieAttack:!0,immuneTo:['infantry'],special:{type:'airstrike',range:1,power:35},emoji:'<svg viewBox="0 0 100 100"><path d="M50 20L45 50L30 70L50 60L70 70L55 50Z" fill="black" stroke="white" stroke-width="2" stroke-linejoin="round"/><rect x="35" y="60" width="4" height="15" fill="black" stroke="white" stroke-width="2"/><rect x="65" y="60" width="4" height="15" fill="black" stroke="white" stroke-width="2"/></svg>',ability:"Luftschlag Reichweite 2, Wirkung 35 · Fliegend · Immun gg. Infanterie"},
+flagge:{name:"Flagge",power:0,move:0,cls:CLS.FLAG,isFlag:!0,emoji:"🚩",ability:"Hauptziel – erobere alle 4!"},
+kommando_marker:{name:"Kommando-Marker",power:0,move:0,cls:CLS.FLAG,isMarker:!0,emoji:"✪",ability:"Kommando-Marker – keine Sieg-Funktion"}
 };
-const KEYS=Object.keys(T);
-let seed=1;
-function rnd(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-const key=(x,y)=>x+','+y, inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
-const manh=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
-const cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
-let G=null, uid=1;
-function log(m){if(G){G.log.unshift(m);G.log=G.log.slice(0,6)}}
-function unitAt(x,y){return G.units.find(u=>u.x===x&&u.y===y)}
-function terr(x,y){return G.terrain[y][x]}
-function ownHalf(owner,y){return owner===0?y>=11:y<=8}
-function genTerrain(){
-  const tr=Array.from({length:H},()=>Array(W).fill('standard'));
-  const put=(kind,count)=>{let tries=0;while(count>0&&tries++<400){const x=Math.floor(rnd()*W),y=Math.floor(rnd()*9);
-    if(tr[y][x]!=='standard')continue;tr[y][x]=kind;tr[H-1-y][W-1-x]=kind;count--}};
-  put('forest',16);put('building',6);put('mountain',7);put('water',7);
-  for(let i=0;i<5;i++){const x=Math.floor(rnd()*W),k=['forest','water'][i%2];
-    if(tr[9][x]==='standard'){tr[9][x]=k;tr[10][W-1-x]=k}}
-  [2,7,12,17,9].forEach(x=>{tr[0][x]='standard';tr[19][W-1-x]='standard'});
-  return tr;
-}
-function newGame(s){
-  seed=(s||Date.now())>>>0;uid=1;
-  G={terrain:genTerrain(),units:[],phase:'setup',round:1,starter:0,current:0,actionsLeft:3,
-     turnsDone:0,captured:[0,0],log:[],winner:null,interactive:typeof document!=='undefined'};
-  return G;
-}
-function addUnit(type,owner,x,y){
-  const u={id:uid++,type,owner,x,y,dmg:0,moveLeft:T[type].mv,supportUsed:false,frozen:false,
-           revealedUntil:0,revealedTo:[]};
-  G.units.push(u);return u;
-}
-function removeUnit(u){G.units=G.units.filter(v=>v!==u)}
-function canEnter(u,x,y){
-  if(!inB(x,y))return false;const t=terr(x,y),c=T[u.type].cls;
-  if(c==='purple')return t==='standard';
-  if(t==='mountain'||t==='water')return false;
-  if(t==='forest'||t==='building')return c==='green';
-  return true;
-}
-function autoDeploy(owner){
-  G.units=G.units.filter(u=>u.owner!==owner);
-  const back=owner===0?19:0,dir=owner===0?-1:1;
-  const taken=new Set(G.units.map(u=>key(u.x,u.y)));
-  const place=(type,x,y)=>{addUnit(type,owner,x,y);taken.add(key(x,y))};
-  [2,7,12,17].forEach(x=>place('flag',owner===0?x:W-1-x,back));
-  place('marker',owner===0?9:10,back);
-  const zoneRows=(a,b)=>{const r=[];for(let d=a;d<=b;d++)r.push(back+dir*d);return r};
-  const pref={mine:[0,3],sperre:[0,3],arty:[0,2],flak:[0,3],general:[0,2],ltgen:[0,2],majgen:[0,3],
-    brigadier:[0,3],colonel:[1,4],ltcol:[1,4],major:[2,5],captain:[3,6],lt1:[3,7],lt2:[3,7],
-    bomber:[0,3],kheli:[1,4],uheli:[1,4],htank:[4,8],ltank:[4,8],sergeant:[5,8],corporal:[5,8],private:[6,8]};
-  for(const type of KEYS){if(type==='flag'||type==='marker')continue;
-    for(let i=0;i<T[type].n;i++){
-      const probe={type,owner,x:0,y:0};let cells=[];
-      const [a,b]=pref[type]||[0,8];
-      for(const y of zoneRows(a,b))for(let x=0;x<W;x++)
-        if(!taken.has(key(x,y))&&canEnter(probe,x,y))cells.push([x,y]);
-      if(!cells.length)for(let y=0;y<H;y++)if(ownHalf(owner,y))for(let x=0;x<W;x++)
-        if(!taken.has(key(x,y))&&canEnter(probe,x,y))cells.push([x,y]);
-      const [x,y]=cells[Math.floor(rnd()*cells.length)];place(type,x,y);
-    }}
-}
-function countOwner(o){return G.units.filter(u=>u.owner===o).length}
-/* ===== Sicht / Nebel / Aufklärung ===== */
-const _fogCache={},_reconCache={};
-function fogVisibleRows(owner){
-  const ck=owner+'|'+G.units.filter(u=>u.owner===owner&&T[u.type].cmd).map(u=>u.x+','+u.y).join(';');
-  if(_fogCache.g===G&&_fogCache.k===ck)return _fogCache.v;
-  const rows=new Set();
-  for(let y=0;y<H;y++)if(ownHalf(owner,y)||y===9||y===10)rows.add(y);
-  for(const u of G.units){if(u.owner!==owner)continue;const cmd=T[u.type].cmd;if(!cmd)continue;
-    let r=cmd;if(u.type==='general'&&ownHalf(owner,u.y))r=8;
-    for(let y=0;y<H;y++){if(owner===0?y>=u.y-r:y<=u.y+r)rows.add(y)}}
-  _fogCache.g=G;_fogCache.k=ck;_fogCache.v=rows;return rows;
-}
-function losClear(a,b){
-  let x=a.x,y=a.y;const dx=Math.abs(b.x-x),dy=Math.abs(b.y-y),
-    sx=x<b.x?1:-1,sy=y<b.y?1:-1;let err=dx-dy,guard=0;
-  while(!(x===b.x&&y===b.y)&&guard++<60){
-    const e2=2*err;if(e2>-dy){err-=dy;x+=sx}if(e2<dx){err+=dx;y+=sy}
-    if(x===b.x&&y===b.y)break;
-    const t=terr(x,y);
-    if(t==='mountain'||t==='forest'||t==='building')return false;
-  }
-  return true;
-}
-function reconRevealed(owner){
-  const ck=owner+'|'+G.units.map(u=>u.id+':'+u.x+','+u.y).join(';');
-  if(_reconCache.g===G&&_reconCache.k===ck)return _reconCache.v;
-  const out=new Set();
-  for(const p of G.units){if(p.owner!==owner||p.type!=='private')continue;
-    const cands=G.units.filter(u=>u.owner!==owner&&cheb(p,u)<=3&&
-      terr(u.x,u.y)!=='forest'&&terr(u.x,u.y)!=='building'&&losClear(p,u))
-      .sort((a,b)=>cheb(p,a)-cheb(p,b)).slice(0,3);
-    cands.forEach(u=>out.add(u.id));}
-  _reconCache.g=G;_reconCache.k=ck;_reconCache.v=out;return out;
-}
-function isVisibleTo(u,viewer){
-  if(u.owner===viewer)return true;
-  return fogVisibleRows(viewer).has(u.y);
-}
-function identityKnown(u,viewer){
-  if(u.owner===viewer)return true;
-  if(u.revealedTo.includes(viewer)&&u.revealedUntil>Date.now())return true;
-  return reconRevealed(viewer).has(u.id);
-}
-function reveal(u,to){u.revealedUntil=Date.now()+5000;if(!u.revealedTo.includes(to))u.revealedTo.push(to)}
-/* ===== Bewegung ===== */
-function bfsDist(u,viewer){
-  const dist=new Map([[key(u.x,u.y),0]]);const q=[[u.x,u.y]];
-  while(q.length){const [x,y]=q.shift();const d=dist.get(key(x,y));
-    if(d>=u.moveLeft)continue;
-    for(const [dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;
-      if(!inB(nx,ny)||dist.has(key(nx,ny))||!canEnter(u,nx,ny))continue;
-      const occ=unitAt(nx,ny);
-      if(occ&&isVisibleTo(occ,viewer))continue;
-      dist.set(key(nx,ny),d+1);q.push([nx,ny]);}}
-  return dist;
-}
-function legalMoves(u,viewer){
-  const out=new Map();if(u.moveLeft<=0||u.frozen)return out;
-  if(T[u.type].cls==='purple'){
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.abs(x-u.x)+Math.abs(y-u.y);
-      if(d===0||d>u.moveLeft||terr(x,y)!=='standard')continue;
-      const occ=unitAt(x,y);if(occ&&isVisibleTo(occ,viewer))continue;
-      out.set(key(x,y),d);}
-    return out;
-  }
-  const dist=bfsDist(u,viewer);
-  for(const [k,d]of dist){if(d>0)out.set(k,d)}
-  return out;
-}
-function attackLegal(att,def){
-  if(!def||att.owner===def.owner||T[att.type].noAtk||T[att.type].arty)return false;
-  if(def.type==='marker')return false;
-  const ac=T[att.type].cls;
-  if(ac==='purple'&&['mine','sperre'].includes(def.type))return false; // Flak darf angegriffen werden -> Auto-Feuer
-  if(ac==='green'&&def.type==='bomber')return false;
-  return true;
-}
-function attackCost(att,def,viewer){
-  if(att.moveLeft<=0||att.frozen||!attackLegal(att,def))return Infinity;
-  if(T[att.type].cls==='purple'){
-    const d=manh(att,def);return d<=att.moveLeft?Math.max(1,d):Infinity;}
-  const dist=bfsDist(att,viewer);let best=Infinity;
-  for(const [dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
-    const k=key(def.x+dx,def.y+dy);
-    if(dist.has(k))best=Math.min(best,dist.get(k)+1);}
-  return best<=att.moveLeft?best:Infinity;
-}
-function legalAttacks(u,viewer){
-  return G.units.filter(v=>v.owner!==u.owner&&isVisibleTo(v,viewer)&&
-    attackCost(u,v,viewer)<Infinity);
-}
-function artyTargets(u,viewer){
-  if(!T[u.type].arty)return [];
-  return G.units.filter(v=>v.owner!==u.owner&&isVisibleTo(v,viewer)&&
-    T[v.type].cls!=='purple'&&v.type!=='flag'&&v.type!=='marker'&&
-    manh(u,v)>=1&&manh(u,v)<=2&&terr(v.x,v.y)!=='forest'&&losClear(u,v));
-}
-function hasLegalAction(owner){
-  return G.units.some(u=>u.owner===owner&&u.moveLeft>0&&!u.frozen&&
-    (legalMoves(u,owner).size>0||legalAttacks(u,owner).length>0||artyTargets(u,owner).length>0));
-}
-/* ===== Kampf ===== */
-function supporters(unit,role,opp){
-  const out=[];
-  for(const v of G.units){if(v.owner!==unit.owner||v===unit||v.supportUsed)continue;
-    if(role==='def'&&T[v.type].supDef&&manh(v,unit)===1)out.push(v);
-    if(role==='atk'&&T[v.type].supAtk&&opp&&manh(v,opp)===1)out.push(v);}
-  return out;
-}
-function effEnergy(unit,role,opp){
-  const sup=supporters(unit,role,opp);
-  const bonus=sup.reduce((s,v)=>s+(role==='def'?T[v.type].supDef:T[v.type].supAtk),0);
-  return {eff:T[unit.type].e+bonus,sup};
-}
-function damageOf(unit,eff){return T[unit.type].noAtk||T[unit.type].arty?0:eff}
-function killCheck(u,eff){return T[u.type].e>0&&u.dmg>=eff}
-function resolveMelee(att,def,opts){
-  opts=opts||{};reveal(att,def.owner);reveal(def,att.owner);
-  const res={attDied:false,defDied:false,captured:false,retreat:false,crashed:false};
-  if(def.type==='flag'){
-    const fx=def.x,fy=def.y;removeUnit(def);G.captured[att.owner]++;
-    res.defDied=true;res.captured=true;att.x=fx;att.y=fy;
-    log((att.owner?'Gegner':'Du')+' erobert eine Fahne! ('+G.captured[att.owner]+'/4)');
-    if(G.captured[att.owner]>=4)G.winner=att.owner;
-    return res;
-  }
-  const ac=T[att.type].cls;
-  if(def.type==='mine'&&ac==='green'||def.type==='sperre'&&ac==='brown'||
-     def.type==='flak'&&ac==='purple'){
-    removeUnit(att);res.attDied=true;
-    log(T[def.type].name+' zerstört '+T[att.type].name+'!');
-    return res;
-  }
-  if(def.type==='mine'&&ac==='brown'||def.type==='sperre'&&ac==='green'){
-    const dx=def.x,dy=def.y,brown=T[def.type].cls==='brown';
-    removeUnit(def);res.defDied=true;att.x=dx;att.y=dy;
-    if(brown){att.frozen=true;att.moveLeft=0}
-    log(T[att.type].name+' räumt '+T[def.type].name+' gefahrlos.');
-    return res;
-  }
-  const aE=effEnergy(att,'atk',def),dE=effEnergy(def,'def',att);
-  aE.sup.forEach(v=>v.supportUsed=true);dE.sup.forEach(v=>v.supportUsed=true);
-  let dmgToDef=opts.split?35:damageOf(att,aE.eff);
-  let dmgToAtt=damageOf(def,dE.eff);
-  if(def.type==='bomber'&&ac==='green')dmgToAtt=0;
-  def.dmg+=dmgToDef;att.dmg+=dmgToAtt;
-  let attDead=killCheck(att,aE.eff),defDead=killCheck(def,dE.eff);
-  if(aE.eff===dE.eff&&!opts.split){
-    const aTie=T[att.type].tieAtk,dTie=T[def.type].tieDef;
-    if(aTie&&!dTie){attDead=false;att.dmg=Math.min(att.dmg,aE.eff-1);defDead=true}
-    if(dTie&&!aTie){defDead=false;def.dmg=Math.min(def.dmg,dE.eff-1);attDead=true}
-  }
-  if(opts.split&&opts.second){
-    const s=opts.second;reveal(s,att.owner);s.dmg+=35;
-    const sE=effEnergy(s,'def',att);sE.sup.forEach(v=>v.supportUsed=true);
-    if(killCheck(s,sE.eff)){removeUnit(s);log('Luftschlag zerstört '+T[s.type].name+'!')}
-  }
-  const dx=def.x,dy=def.y,defBrown=T[def.type].cls==='brown';
-  if(defDead)removeUnit(def);
-  if(attDead)removeUnit(att);
-  res.attDied=attDead;res.defDied=defDead;
-  log(T[att.type].name+' ⚔ '+T[def.type].name+': '+
-    (defDead&&attDead?'beide zerstört':defDead?'Verteidiger zerstört':attDead?'Angreifer zerstört':'beide überleben'));
-  if(!attDead&&defDead){
-    att.x=dx;att.y=dy;
-    if(defBrown){att.frozen=true;att.moveLeft=0;log(T[att.type].name+' ist durch Blocken gesperrt.')}
-  }else if(!attDead&&!defDead&&ac==='purple'){
-    const cells=[...legalMoves(att,att.owner).keys()]
-      .map(k=>k.split(',').map(Number)).filter(([x,y])=>!unitAt(x,y));
-    if(!cells.length){removeUnit(att);res.attDied=true;res.crashed=true;
-      log(T[att.type].name+' stürzt ab! (Pilotenfehler)')}
-    else if(att.owner===0&&G.interactive){res.retreat=true;G.pendingRetreat=att}
-    else{const c=cells.sort((p,q)=>(att.owner===0?q[1]-p[1]:p[1]-q[1]))[0];
-      att.x=c[0];att.y=c[1];log(T[att.type].name+' weicht aus.')}
-  }
-  return res;
-}
-function fireSalvo(arty,target){
-  if(G.actionsLeft<=0)return false;
-  reveal(target,arty.owner);reveal(arty,target.owner);
-  const dE=effEnergy(target,'def',arty);dE.sup.forEach(v=>v.supportUsed=true);
-  target.dmg+=30;G.actionsLeft--;
-  log('🎯 Artillerie-Salve auf '+T[target.type].name+' (+30 Schaden).');
-  if(killCheck(target,dE.eff)){removeUnit(target);log(T[target.type].name+' durch Artillerie zerstört!')}
-  return true;
-}
-/* ===== Aktionen / Runden ===== */
-function spendAction(){G.actionsLeft--}
-function doMove(u,x,y){
-  const occ=unitAt(x,y);
-  if(occ&&occ.owner!==u.owner)return doMelee(u,occ);
-  const cost=legalMoves(u,u.owner).get(key(x,y));
-  if(cost===undefined||occ)return null;
-  u.x=x;u.y=y;u.moveLeft-=cost;spendAction();
-  log(T[u.type].name+' bewegt sich.');
-  return {moved:true};
-}
-function doMelee(att,def,opts){
-  const cost=attackCost(att,def,att.owner);
-  if(cost===Infinity)return null;
-  att.moveLeft-=cost;
-  if(T[att.type].cls!=='purple')att.moveLeft=0;
-  const res=resolveMelee(att,def,opts);
-  spendAction();
-  return res;
-}
-function startTurn(owner){
-  G.current=owner;G.actionsLeft=3;
-  if(G.phase==='play'&&!hasLegalAction(owner)){
-    G.winner=1-owner;G.phase='over';
-    log((owner?'Gegner':'Du')+' hast keine Zugmöglichkeit – Zugzwang!');
-  }
-}
-function endRound(){
-  for(const u of G.units){u.dmg=0;u.moveLeft=T[u.type].mv;u.supportUsed=false;u.frozen=false}
-  G.round++;G.starter=1-G.starter;G.turnsDone=0;
-  log('— Runde '+G.round+' beginnt, '+(G.starter?'Gegner':'du')+' fängst an. Alle geheilt. —');
-  startTurn(G.starter);
-}
-function afterAction(){
-  if(G.winner!==null){G.phase='over';return}
-  if(G.actionsLeft>0)return;
-  G.turnsDone++;
-  if(G.turnsDone>=2)endRound();else startTurn(1-G.current);
-}
-function startGame(){
-  if(countOwner(0)!==81)return false;
-  autoDeploy(1);G.phase='play';G.round=1;G.starter=0;G.turnsDone=0;
-  log('Spiel beginnt! Du hast 3 Aktionen.');
-  startTurn(0);return true;
-}
-/* ===== KI (sieht nur Erlaubtes) ===== */
-function estEnergy(u,viewer){
-  if(identityKnown(u,viewer))return T[u.type].e;
-  return {green:25,brown:35,purple:50,goal:0}[T[u.type].cls];
-}
-function aiTakeAction(){
-  const me=1;if(G.winner!==null||G.actionsLeft<=0)return false;
-  let best=null;
-  const consider=(score,fn)=>{score+=rnd()*4;if(!best||score>best.score)best={score,fn}};
-  for(const u of G.units.filter(v=>v.owner===me&&v.moveLeft>0&&!v.frozen)){
-    for(const t of artyTargets(u,me)){
-      const kill=t.dmg+30>=estEnergy(t,me);
-      consider(40+(kill?60:estEnergy(t,me)*0.5),()=>fireSalvo(u,t));
+const TPL=['aufklaerer','aufklaerer','aufklaerer','aufklaerer','aufklaerer','aufklaerer','aufklaerer','aufklaerer','sanitaeter','sanitaeter','sanitaeter','sanitaeter','sanitaeter','sanitaeter','sanitaeter','sanitaeter','sergeant','sergeant','sergeant','sergeant','sergeant','sergeant','sergeant','sergeant','second_lieutenant','second_lieutenant','second_lieutenant','second_lieutenant','first_lieutenant','first_lieutenant','first_lieutenant','first_lieutenant','captain','captain','captain','captain','major','major','major','lieutenant_colonel','lieutenant_colonel','colonel','colonel','brigadier','major_general','lieutenant_general','general','landmine','landmine','landmine','landmine','leichter_panzer','leichter_panzer','leichter_panzer','leichter_panzer','schwerer_panzer','schwerer_panzer','schwerer_panzer','schwerer_panzer','feldhaubitze','feldhaubitze','feldhaubitze','flak','flak','flak','panzersperre','panzersperre','panzersperre','panzersperre','u_helikopter','u_helikopter','u_helikopter','kampfheli','kampfheli','kampfheli','jagdbomber','flagge','flagge','flagge','flagge','kommando_marker'];
+const SFX={
+  ctx:null,ensure(){
+    if(!this.ctx)try{
+      this.ctx=new(window.AudioContext||window.webkitAudioContext)()
     }
-    for(const t of legalAttacks(u,me)){
-      if(t.type==='flag'){consider(1000,()=>doMelee(u,t));continue}
-      const known=identityKnown(t,me);
-      if(known&&(t.type==='mine'&&T[u.type].cls==='green'||
-         t.type==='sperre'&&T[u.type].cls==='brown'||
-         t.type==='flak'&&T[u.type].cls==='purple'))continue;
-      const myE=T[u.type].e,tE=estEnergy(t,me);
-      let s=30+(myE>=tE-t.dmg?50+tE*0.6:-40)+(tE>=myE?-myE*0.7:0);
-      if(!known)s-=15;
-      if(u.type==='bomber'){
-        const second=G.units.find(v=>v.owner===0&&v!==t&&manh(v,t)===1&&
-          isVisibleTo(v,me)&&v.type!=='flag'&&v.type!=='marker');
-        if(second&&tE>35)consider(s+25,()=>doMelee(u,t,{split:true,second}));
+    catch(e){
+      
+    }
+    return this.ctx
+  }
+  ,tone(freq,dur,type,vol,delay){
+    const ctx=this.ensure();
+    if(!ctx)return;
+    const t0=ctx.currentTime+(delay||0),o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(freq,t0);
+    g.gain.setValueAtTime(0,t0);
+    g.gain.linearRampToValueAtTime(vol||.15,t0+.02);
+    g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(t0);
+    o.stop(t0+dur+.05)
+  }
+  ,noise(dur,vol){
+    const ctx=this.ensure();
+    if(!ctx)return;
+    const n=ctx.sampleRate*dur,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);
+    for(let i=0;
+    i<n;
+    i++)d[i]=(Math.random()*2-1)*(1-i/n);
+    const s=ctx.createBufferSource();
+    s.buffer=b;
+    const g=ctx.createGain();
+    g.gain.value=vol||.2;
+    const f=ctx.createBiquadFilter();
+    f.type='lowpass';
+    f.frequency.value=1200;
+    s.connect(f);
+    f.connect(g);
+    g.connect(ctx.destination);
+    s.start()
+  }
+  ,move(){
+    this.tone(320,.08,'triangle',.08)
+  }
+  ,select(){
+    this.tone(520,.05,'sine',.08)
+  }
+  ,attack(){
+    this.noise(.35,.25);
+    this.tone(90,.3,'sawtooth',.15)
+  }
+  ,explosion(){
+    this.noise(.5,.3);
+    this.tone(60,.4,'square',.2)
+  }
+  ,ranged(){
+    this.tone(880,.06,'square',.1);
+    this.tone(440,.15,'sawtooth',.12,.06)
+  }
+  ,victory(){
+    [0,.12,.24,.4].forEach((d,i)=>this.tone([523,659,784,1047][i],.3,'triangle',.15,d))
+  }
+  ,defeat(){
+    [0,.15,.3].forEach((d,i)=>this.tone([300,220,150][i],.35,'sawtooth',.15,d))
+  }
+  
+}
+;
+
+const E={
+  b:[],rc:{
+    
+  }
+  ,sp:null,adt:null,started:!1,go:!1,turn:'player',vm:[],st:[],mode:'move',tpl:TPL,tc:1,actionsLeft:3,starter:'player',pendingStrike:null,aiBusy:!1,init(){
+    this.mkBoard();
+    this.spawnEnemy();
+    this.initReserve();
+    document.getElementById('autoPlaceBtn').onclick=()=>this.autoPlace();
+    document.getElementById('board').onclick=(e)=>this.handleBoardClick(e);
+    document.getElementById('abilityBtn').onclick=()=>this.toggleSpecialMode();
+    document.getElementById('helpBtn').onclick=()=>this.toggleLegend();
+    document.getElementById('closeLegend').onclick=()=>this.toggleLegend(!1);
+    document.getElementById('restartBtn').onclick=()=>location.reload();
+    this.buildLegend();setInterval(()=>{if(this.started&&!this.go)this.refreshVisibility()},600);
+    this.updFlagCnt();
+    const i=document.getElementById('introScreen'),s=document.getElementById('startScreen'),b=document.getElementById('startBtn');
+    i.onclick=()=>{
+      i.style.display='none';
+      s.style.display='flex';
+      b.classList.add('btn-appear')
+    }
+    ;
+    b.onclick=()=>{
+      s.style.display='none';
+      document.getElementById('gameContainer').style.display='flex';
+      this.updTurnDisp();
+      const a=document.getElementById('bgMusic');
+      a.play().catch(()=>{
+        
       }
-      consider(s,()=>doMelee(u,t));
+      );
+      musicPlaying=!0;
+      document.getElementById('musicToggle').textContent='🔊';
+      SFX.ensure()
     }
-    const moves=legalMoves(u,me);
-    for(const [k]of moves){
-      const [x,y]=k.split(',').map(Number);
-      let s=y*2.2;
-      if(T[u.type].cmd)s+=y*1.5;
-      if(T[u.type].supAtk&&G.units.some(v=>v.owner===0&&isVisibleTo(v,me)&&Math.abs(v.x-x)+Math.abs(v.y-y)===1))s+=18;
-      if(T[u.type].supDef&&G.units.some(v=>v.owner===me&&Math.abs(v.x-x)+Math.abs(v.y-y)===1))s+=10;
-      const visFlag=G.units.find(v=>v.owner===0&&v.type==='flag'&&isVisibleTo(v,me));
-      if(visFlag)s+=(40-Math.abs(visFlag.x-x)-Math.abs(visFlag.y-y))*1.2;
-      if(T[u.type].cls==='purple'&&G.units.some(v=>v.owner===0&&v.type==='flak'&&
-         identityKnown(v,me)&&Math.abs(v.x-x)+Math.abs(v.y-y)<=2))s-=25;
-      consider(s,()=>doMove(u,x,y));
+    
+  }
+  ,getTerrain(x,y){
+    const w=[[0,15],[1,15],[2,15],[4,15],[5,15],[6,15],[7,15],[8,15],[11,15],[12,15],[13,15],[14,15],[15,15],[16,15],[18,15],[19,15]],b=[[3,10],[4,10],[5,10],[3,9],[4,9],[5,9],[8,10],[9,10],[10,10],[11,10],[8,9],[9,9],[10,9],[11,9],[14,10],[15,10],[16,10],[14,9],[15,9],[16,9],[8,18],[11,18],[9,17],[10,17]];
+    if(b.some(p=>(p[0]==x&&p[1]==y)||(p[0]==x&&p[1]==(19-y))))return'berg';
+    if(w.some(p=>p[0]==x&&(p[1]==y||p[1]==(19-y))))return'wald';
+    return'normal'
+  }
+  ,mkBoard(){
+    const b=document.getElementById('board');
+    b.innerHTML='';
+    for(let y=0;
+    y<20;
+    y++){
+      this.b[y]=[];
+      for(let x=0;
+      x<20;
+      x++){
+        const t=document.createElement('div');
+        t.className='tile';
+        t.dataset.x=x;
+        t.dataset.y=y;
+        const e=document.createElement('span');
+        e.className='terrain-emoji';
+        t.appendChild(e);
+        b.appendChild(t);
+        this.b[y][x]={
+          el:t,unit:null,terrain:this.getTerrain(x,y),emojiSpan:e
+        }
+        ;
+        this.updTile(x,y)
+      }
+      
+    }
+    
+  }
+  ,updTile(x,y){
+    const d=this.b[y][x],t=d.terrain;
+    let e='';
+    d.el.classList.remove('t-berg','t-wald','t-normA','t-normB');
+    if(t==='berg'){
+      d.el.classList.add('t-berg');
+      e='⛰️'
+    }
+    else if(t==='wald'){
+      d.el.classList.add('t-wald');
+      e=(x*7+y*13)%3===0?'🌲🌲':'🌲'
+    }
+    else{
+      d.el.classList.add((x+y)%2===0?'t-normA':'t-normB')
+    }
+    d.emojiSpan.textContent=e
+  }
+  ,passable(u,t){
+    if(u.flying)return t==='normal';
+    if(t==='normal')return true;
+    if(t==='wald')return u.cls===CLS.INF;
+    return false
+  }
+  ,placeUnit(x,y,type,team){
+    const u=U[type];
+    if(!u)return;
+    const o={...u,team,revealed:false,typeKey:type,dmg:0,moveLeft:u.move,supportUsed:false,salvos:0,frozen:false,revealedUntil:0,scouted:false};
+    const d=this.b[y][x],p=d.el.querySelector('.piece');
+    if(p)p.remove();
+    const pi=document.createElement('div');
+    const clsName=o.cls===CLS.INF?'cls-green':o.cls===CLS.AIR?'cls-purple':o.cls===CLS.FLAG?'cls-flag':'cls-brown';
+    pi.className='piece '+(team==='enemy'?'piece-enemy':'piece-player')+' '+clsName;
+    d.el.appendChild(pi);
+    d.unit=o;
+    this.renderPiece(x,y)
+  }
+  ,spawnEnemy(){
+    let p=[...this.tpl];
+    const back=p.filter(t=>U[t].isFlag||U[t].isMarker);
+    const rest=p.filter(t=>!(U[t].isFlag||U[t].isMarker));
+    const put=(type,yMin,yMax)=>{
+      let guard=0;
+      while(guard++<5000){
+        const x=Math.floor(Math.random()*20),y=yMin+Math.floor(Math.random()*(yMax-yMin+1));
+        const t=this.b[y][x];
+        if(!t.unit&&this.passable(U[type],t.terrain)){this.placeUnit(x,y,type,'enemy');return}
+      }
+    };
+    back.forEach(t=>put(t,0,2));
+    rest.forEach(t=>put(t,0,8))
+  }
+  ,updFlagCnt(){
+    let p=0,e=0;
+    for(let y=0;
+    y<20;
+    y++)for(let x=0;
+    x<20;
+    x++){
+      const u=this.b[y][x].unit;
+      if(u&&u.isFlag){
+        if(u.team==='player')p++;
+        else e++
+      }
+      
+    }
+    document.getElementById('pFlags').innerText=p;
+    document.getElementById('eFlags').innerText=e;
+    if(this.started&&!this.go){
+      if(e===0)this.endGame(!0);
+      else if(p===0)this.endGame(!1)
+    }
+    
+  }
+  ,initReserve(){
+    this.rc={
+      
+    }
+    ;
+    this.tpl.forEach(t=>this.rc[t]=(this.rc[t]||0)+1);
+    this.updUI()
+  }
+  ,updUI(){
+    const box=document.getElementById('reserveBox');
+    box.innerHTML='';
+    const sorted=Object.keys(this.rc).sort((a,b)=>{
+      if(U[a].isFlag)return-1;
+      if(U[b].isFlag)return 1;
+      return 0
+    }
+    );
+    sorted.forEach(type=>{
+      if(this.rc[type]>0){
+        const item=document.createElement('div');
+        item.className='reserve-item';
+        if(this.adt===type)item.classList.add('active');
+        const u=U[type];
+        let html=u.emoji.startsWith('<svg')?`<span class="emoji">${u.emoji}</span>`:`<span class="emoji">${u.emoji}</span>`;
+        item.innerHTML=html+`<span class="count">${this.rc[type]}</span>`;
+        item.title=u.name+' (⚔'+u.power+' ⏩'+u.move+')';
+        item.onclick=()=>{
+          this.adt=type;
+          this.updUI();
+          this.updInfoFromType(type)
+        }
+        ;
+        box.appendChild(item)
+      }
+      
+    }
+    )
+  }
+  ,updInfoFromType(type){
+    const u=U[type],e=document.getElementById('infoEmoji');
+    if(u.emoji.startsWith('<svg'))e.innerHTML=u.emoji;
+    else e.textContent=u.emoji;
+    document.getElementById('infoText').innerHTML=`<b>${u.name}</b><br>⚔ ${u.power}  ⏩ ${u.move}<br><span class="ability-txt">${u.ability||''}</span>`
+  }
+  ,startGame(){
+    this.started=true;
+    const c=document.getElementById('controls');
+    c.style.opacity='0';
+    setTimeout(()=>c.style.display='none',500);
+    this.refreshVisibility();
+    this.beginTurn(this.starter)
+  }
+  ,autoPlace(){
+    if(this.started)return;
+    Object.keys(this.rc).forEach(type=>{
+      while(this.rc[type]>0){
+        let x=Math.floor(Math.random()*20),y=11+Math.floor(Math.random()*9);
+        const t=this.b[y][x];
+        if(!t.unit&&this.passable(U[type],t.terrain)){
+          this.placeUnit(x,y,type,'player');
+          this.rc[type]--
+        }
+      }
+    });
+    this.adt=null;
+    this.updUI();
+    this.updFlagCnt();
+    this.startGame()
+  }
+  ,updTurnDisp(){
+    const i=document.getElementById('turnIndicator');
+    if(!this.started){
+      let rem=0;for(let k in this.rc)rem+=this.rc[k];
+      i.innerText='BEREITSTELLUNG · noch '+rem;
+      i.style.color='var(--accent)';i.style.borderColor='var(--accent)'
+    }
+    else if(this.turn==='player'){
+      i.innerText='DEIN ZUG · Aktionen: '+this.actionsLeft;
+      i.style.color='var(--turn-player)';i.style.borderColor='var(--turn-player)'
+    }
+    else{
+      i.innerText='GEGNER ZUG · Aktionen: '+this.actionsLeft;
+      i.style.color='var(--turn-enemy)';i.style.borderColor='var(--turn-enemy)'
+    }
+    i.classList.remove('pulse');void i.offsetWidth;i.classList.add('pulse')
+  }
+  ,handleBoardClick(e){
+    if(this.go)return;
+    const t=e.target.closest('.tile');
+    if(!t)return;
+    const x=parseInt(t.dataset.x),y=parseInt(t.dataset.y);
+    if(!this.started){
+      const d=this.b[y][x];
+      if(d.unit&&d.unit.team==='player'){
+        this.rc[d.unit.typeKey]=(this.rc[d.unit.typeKey]||0)+1;
+        this.removeUnit(x,y);
+        SFX.select();this.updUI();this.updFlagCnt();this.updTurnDisp();this.updInfo(x,y);return
+      }
+      if(this.adt&&this.rc[this.adt]>0){
+        if(y>=11&&!d.unit&&this.passable(U[this.adt],d.terrain)){
+          this.placeUnit(x,y,this.adt,'player');
+          this.rc[this.adt]--;
+          SFX.select();
+          if(this.rc[this.adt]===0)this.adt=null;
+          this.updUI();this.updFlagCnt();this.updTurnDisp();
+          let rem=0;for(let k in this.rc)rem+=this.rc[k];
+          if(rem===0)this.startGame()
+        }
+      }
+      this.updInfo(x,y);
+      return
+    }
+    if(this.turn!=='player'||this.aiBusy)return;
+    if(this.sp){
+      if(this.sp.x===x&&this.sp.y===y&&!this.pendingStrike){
+        this.clearSel();this.updInfo(x,y);return
+      }
+      if(this.mode==='special'){
+        if(this.st.some(m=>m.x===x&&m.y===y)){
+          this.executeSpecialAttack(this.sp.x,this.sp.y,x,y);return
+        }
+      }
+      else{
+        const mv=this.vm.find(m=>m.x===x&&m.y===y);
+        if(mv){
+          this.moveUnit(this.sp.x,this.sp.y,x,y,mv.dist);
+          this.afterAction('player');return
+        }
+      }
+    }
+    this.clearSel();
+    const d=this.b[y][x];
+    if(d.unit&&d.unit.team==='player'&&!d.unit.frozen&&(d.unit.moveLeft>0||(d.unit.special&&d.unit.special.type==='artillery'&&d.unit.salvos<3))){
+      this.selectUnit(x,y);SFX.select()
+    }
+    this.updInfo(x,y)
+  }
+  ,selectUnit(x,y){
+    this.sp={x,y};
+    this.mode='move';
+    this.pendingStrike=null;
+    this.b[y][x].el.classList.add('selected-tile');
+    if(this.b[y][x].unit.moveLeft>0)this.calcPathMoves(x,y,'player');
+    this.updAbilityBtn()
+  }
+  ,updAbilityBtn(){
+    const b=document.getElementById('abilityBtn'),u=this.sp?this.b[this.sp.y][this.sp.x].unit:null;
+    if(u&&u.special&&this.turn==='player'){
+      b.style.display='inline-block';
+      b.textContent=this.mode==='special'?'↩️ Bewegen':'🎯 '+(u.special.type==='airstrike'?'Luftschlag 35+35':'Artillerie-Salve (1 Aktion)')
+    }
+    else b.style.display='none'
+  }
+  ,toggleSpecialMode(){
+    if(!this.sp)return;
+    const{
+      x,y
+    }
+    =this.sp;
+    document.querySelectorAll('.tile').forEach(t=>t.classList.remove('move-target','attack-target','special-target'));
+    if(this.mode==='special'){
+      this.mode='move';
+      this.calcPathMoves(x,y,'player')
+    }
+    else{
+      this.mode='special';
+      this.calcSpecialTargets(x,y)
+    }
+    this.b[y][x].el.classList.add('selected-tile');
+    this.updAbilityBtn()
+  }
+  ,calcSpecialTargets(sx,sy){
+    const u=this.b[sy][sx].unit;
+    this.st=[];
+    if(!u||!u.special)return;
+    this.calcSpecialTargetsSilent(sx,sy).forEach(m=>{
+      this.st.push(m);
+      this.b[m.y][m.x].el.classList.add('special-target')
+    })
+  }
+  ,calcPathMoves(sx,sy,team){
+    const u=this.b[sy][sx].unit;
+    if(!u)return[];
+    this.vm=u.flying?this.calcFlightMoves(sx,sy,u,team):this.calcGroundMoves(sx,sy,u,team);
+    return this.vm
+  }
+  ,calcGroundMoves(sx,sy,u,team){
+    const mr=u.moveLeft;
+    const p=[];
+    let q=[{x:sx,y:sy,dist:0}];
+    let v=new Set([sx+','+sy]);
+    while(q.length){
+      let c=q.shift();
+      if(c.dist>=mr)continue;
+      for(let d of[[0,1],[0,-1],[1,0],[-1,0]]){
+        let nx=c.x+d[0],ny=c.y+d[1];
+        if(nx<0||nx>=20||ny<0||ny>=20)continue;
+        let t=this.b[ny][nx],key=nx+','+ny;
+        if(v.has(key)||!this.passable(u,t.terrain))continue;
+        v.add(key);
+        if(!t.unit){
+          p.push({x:nx,y:ny,dist:c.dist+1});
+          if(team==='player')t.el.classList.add('move-target');
+          q.push({x:nx,y:ny,dist:c.dist+1})
+        }
+        else if(t.unit.team!==team&&this.canAttack(u,t.unit)){
+          p.push({x:nx,y:ny,dist:c.dist+1});
+          if(team==='player')t.el.classList.add('attack-target')
+        }
+      }
+    }
+    return p
+  }
+  ,calcFlightMoves(sx,sy,u,team){
+    const p=[];
+    for(let dy=-u.moveLeft;dy<=u.moveLeft;dy++)for(let dx=-u.moveLeft;dx<=u.moveLeft;dx++){
+      const dist=Math.abs(dx)+Math.abs(dy);
+      if(dist===0||dist>u.moveLeft)continue;
+      const nx=sx+dx,ny=sy+dy;
+      if(nx<0||nx>=20||ny<0||ny>=20)continue;
+      const t=this.b[ny][nx];
+      if(!t.unit){
+        if(t.terrain!=='normal')continue;
+        p.push({x:nx,y:ny,dist});
+        if(team==='player')t.el.classList.add('move-target')
+      }
+      else if(t.unit.team!==team&&this.canAttack(u,t.unit)&&t.terrain==='normal'){
+        p.push({x:nx,y:ny,dist});
+        if(team==='player')t.el.classList.add('attack-target')
+      }
+    }
+    return p
+  }
+  ,chebyshev(x1,y1,x2,y2){
+    return Math.max(Math.abs(x1-x2),Math.abs(y1-y2))
+  }
+  ,getEffectivePower(x,y,role,tx,ty){
+    const u=this.b[y][x].unit;
+    if(!u)return{power:0,supporters:[]};
+    let p=(u.meleePower!=null?u.meleePower:u.power);
+    const supporters=[];
+    const cx=(role==='attack'&&tx!=null)?tx:x, cy=(role==='attack'&&ty!=null)?ty:y;
+    for(let d of[[0,1],[0,-1],[1,0],[-1,0]]){
+      const nx=cx+d[0],ny=cy+d[1];
+      if(nx<0||nx>=20||ny<0||ny>=20)continue;
+      const n=this.b[ny][nx].unit;
+      if(!n||n.team!==u.team||n===u||n.supportUsed)continue;
+      if(role==='defense'&&n.supportDefense){p+=n.supportDefense;supporters.push(n)}
+      if(role==='attack'&&n.suppressAttack){p+=n.suppressAttack;supporters.push(n)}
+    }
+    return{power:p,supporters}
+  }
+  ,scoutReveal(x,y){this.refreshVisibility()}
+  ,revealUnit(x,y){
+    const u=this.b[y][x].unit;
+    if(u&&u.team==='enemy'){
+      u.revealedUntil=Date.now()+5000;
+      this.renderPiece(x,y)
     }
   }
-  if(!best){G.winner=0;G.phase='over';return false}
-  best.fn();afterAction();return true;
-}
-function aiTurn(){let n=0;while(G.current===1&&G.actionsLeft>0&&G.winner===null&&n<3){aiTakeAction();n++}return n}
-/* ===== UI ===== */
-let sel=null,selType=null,splitMode=false,splitPrimary=null;
-const $=id=>document.getElementById(id);
-const TERRICON={forest:'🌲',building:'🏠',mountain:'⛰',water:'🌊',standard:''};
-function highlights(){
-  const moves=new Map(),attacks=new Map();
-  if(G.pendingRetreat){for(const [k]of legalMoves(G.pendingRetreat,0)){
-      const [x,y]=k.split(',').map(Number);if(!unitAt(x,y))moves.set(k,1)}return{moves,attacks}}
-  if(!sel||sel.owner!==0||G.current!==0||G.phase!=='play')return{moves,attacks};
-  for(const [k,v]of legalMoves(sel,0))moves.set(k,v);
-  for(const t of legalAttacks(sel,0))attacks.set(key(t.x,t.y),t);
-  for(const t of artyTargets(sel,0))attacks.set(key(t.x,t.y),t);
-  return{moves,attacks};
-}
-function render(){
-  if(typeof document==='undefined')return;
-  $('pFlags').textContent=G.captured[0]+'/4';
-  $('eFlags').textContent=G.captured[1]+'/4';
-  $('turnInfo').textContent=G.phase==='setup'?'Aufstellung ('+countOwner(0)+'/81)':
-    G.phase==='over'?'Spiel vorbei':
-    'Runde '+G.round+' · '+(G.current===0?'Du':'Gegner')+' · Aktionen: '+G.actionsLeft;
-  const fog=fogVisibleRows(0),hl=highlights();
-  let html='';
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const t=terr(x,y),u=unitAt(x,y),k=key(x,y);
-    let cls='cell '+t+((y===9||y===10)?' neutral':'');
-    if(G.phase!=='setup'&&!fog.has(y))cls+=' fog';
-    if(hl.moves.has(k))cls+=' move';
-    if(hl.attacks.has(k))cls+=' attack';
-    if(sel&&sel.x===x&&sel.y===y)cls+=' selected';
-    let inner=TERRICON[t];
-    if(u&&(u.owner===0||G.phase==='setup'||fog.has(y))){
-      const known=u.owner===0||identityKnown(u,0);
-      const d=T[u.type];
-      inner='<div class="unit '+d.cls+(u.owner===1?' enemy':'')+'">'+
-        (known?d.icon:'?')+
-        (known&&d.e?'<small>'+d.e+(u.dmg?' <span class="dmg">-'+u.dmg+'</span>':'')+'</small>':'')+
-        '</div>';
+  ,triggerKillEffect(x,y){
+    const t=this.b[y][x].el,f=document.createElement('div');
+    f.className='kill-fx';
+    t.appendChild(f);
+    setTimeout(()=>f.remove(),600)
+  }
+  ,triggerRangedFx(sx,sy,tx,ty){
+    const b=document.getElementById('board'),r=b.getBoundingClientRect(),c=r.width/20,l=document.createElement('div'),x1=(sx+.5)*c,y1=(sy+.5)*c,x2=(tx+.5)*c,y2=(ty+.5)*c,len=Math.hypot(x2-x1,y2-y1),ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+    l.className='ranged-fx';
+    l.style.width=len+'px';
+    l.style.left=x1+'px';
+    l.style.top=y1+'px';
+    l.style.transform=`rotate(${ang}deg)`;
+    b.appendChild(l);
+    setTimeout(()=>l.remove(),400)
+  }
+  ,removeUnit(x,y){
+    const t=this.b[y][x],p=t.el.querySelector('.piece');
+    if(p)p.remove();
+    t.unit=null
+  }
+  ,resolveOutcome(ax,ay,dx,dy){
+    const A=this.b[ay][ax].unit,D=this.b[dy][dx].unit;
+    if(!A||!D)return'defenderWins';
+    if(D.isFlag)return'attackerWins';
+    if(D.mine)return A.cls===CLS.INF?'defenderWins':'attackerWins';
+    if(D.barrier)return A.cls===CLS.VEH?'defenderWins':'attackerWins';
+    if(D.antiair&&A.flying)return'defenderWins';
+    const ap=this.getEffectivePower(ax,ay,'attack',dx,dy).power;
+    const dp=this.getEffectivePower(dx,dy,'defense').power;
+    const aDies=(A.dmg+((A.typeKey==='jagdbomber'&&D.cls===CLS.INF)?0:dp))>=ap;
+    const dDies=(D.dmg+ap)>=dp;
+    if(dDies&&!aDies)return'attackerWins';
+    if(aDies&&!dDies)return'defenderWins';
+    if(aDies&&dDies){
+      if(ap===dp&&A.tieAttack&&!D.tieDefense)return'attackerWins';
+      if(ap===dp&&D.tieDefense&&!A.tieAttack)return'defenderWins';
+      return'mutual'
     }
-    html+='<div class="'+cls+'" data-x="'+x+'" data-y="'+y+'">'+inner+'</div>';
+    return'none'
   }
-  $('board').innerHTML=html;
-  document.querySelectorAll('.cell').forEach(c=>c.onclick=()=>onCell(+c.dataset.x,+c.dataset.y));
-  let ctl='';
-  if(G.phase==='setup'){
-    ctl='<button onclick="uiAuto()">🤖 Auto-Aufstellung</button>'+
-        '<button onclick="uiAuto()">🔀 Zufällig mischen</button>'+
-        '<button onclick="uiClear()">🗑 Leeren</button>'+
-        '<button onclick="uiStart()" '+(countOwner(0)===81?'':'disabled')+'>▶ Spiel starten</button>';
-    let tray='';
-    for(const k of KEYS){const placed=G.units.filter(u=>u.owner===0&&u.type===k).length;
-      const left=T[k].n-placed;
-      tray+='<button class="'+(selType===k?'on':'')+'" onclick="uiPick(\''+k+'\')">'+
-        T[k].icon+' '+T[k].name+' ×'+left+'</button>';}
-    $('tray').innerHTML=tray;
-  }else{
-    $('tray').innerHTML='';
-    if(sel&&sel.type==='bomber'&&G.current===0)
-      ctl='<button class="'+(splitMode?'on':'')+'" onclick="uiSplit()">✈ Luftschlag 35+35 '+(splitMode?'AN':'AUS')+'</button>';
-    if(G.pendingRetreat)ctl+='<b>Flugeinheit muss ausweichen: Zielfeld antippen!</b>';
-  }
-  $('controls').innerHTML=ctl;
-  $('log').innerHTML=G.log.map(l=>'• '+l).join('<br>');
-  if(G.phase==='over'){
-    $('ovTitle').textContent=G.winner===0?'🏆 SIEG!':'💀 NIEDERLAGE';
-    $('ovText').textContent=G.winner===0?'Du hast alle 4 Fahnen erobert!':'Der Gegner hat gewonnen.';
-    $('overlay').style.display='flex';
-  }
-}
-function showInfo(u){
-  if(!u){$('info').textContent='Einheit antippen für Details.';return}
-  const d=T[u.type];
-  if(u.owner===1&&!identityKnown(u,0)){
-    $('info').innerHTML='❓ Unbekannte Einheit, Klasse: <b>'+
-      {green:'🟩 Infanterie',brown:'🟫 Braun',purple:'🟪 Fliegend',goal:'Ziel'}[d.cls]+'</b>';
-    return;
-  }
-  $('info').innerHTML=d.icon+' <b>'+d.name+'</b> · Energie '+d.e+
-    (u.dmg?' (Schaden diese Runde: '+u.dmg+')':'')+' · BW übrig '+u.moveLeft+'/'+d.mv+
-    '<br>'+d.ab;
-}
-function uiPick(k){selType=k;render()}
-function uiAuto(){autoDeploy(0);sel=null;render()}
-function uiClear(){G.units=G.units.filter(u=>u.owner!==0);render()}
-function uiSplit(){splitMode=!splitMode;splitPrimary=null;render()}
-function uiStart(){if(startGame()){sel=null;render();maybeAI()}}
-function onCell(x,y){
-  if(G.phase==='setup'){
-    const u=unitAt(x,y);
-    if(u&&u.owner===0){removeUnit(u);render();return}
-    if(!selType||!ownHalf(0,y)||u)return;
-    const placed=G.units.filter(v=>v.owner===0&&v.type===selType).length;
-    if(placed>=T[selType].n)return;
-    const probe={type:selType,owner:0,x,y};
-    if(!canEnter(probe,x,y)){$('info').textContent='⚠ '+T[selType].name+' darf nicht auf dieses Gelände.';return}
-    addUnit(selType,0,x,y);render();return;
-  }
-  if(G.phase!=='play'||G.current!==0)return;
-  if(G.pendingRetreat){
-    const u=G.pendingRetreat;
-    if(legalMoves(u,0).has(key(x,y))&&!unitAt(x,y)){
-      u.x=x;u.y=y;G.pendingRetreat=null;log(T[u.type].name+' weicht aus.');
-      sel=null;afterAction();render();maybeAI();
-    }return;
-  }
-  const u=unitAt(x,y);
-  if(splitPrimary&&sel&&u&&u.owner===1&&manh(u,splitPrimary)===1){
-    doMelee(sel,splitPrimary,{split:true,second:u});
-    splitPrimary=null;splitMode=false;sel=null;afterAction();render();maybeAI();return;
-  }
-  if(sel&&sel.owner===0){
-    const hl=highlights();
-    if(u&&u.owner===1&&hl.attacks.has(key(x,y))){
-      if(T[sel.type].arty){fireSalvo(sel,u);sel=null;afterAction();render();maybeAI();return}
-      if(splitMode&&sel.type==='bomber'){splitPrimary=u;
-        $('info').textContent='✈ Zweites Ziel antippen (angrenzend ans erste).';
-        render();return}
-      doMelee(sel,u);sel=null;afterAction();render();maybeAI();return;
+  ,moveUnit(oldX,oldY,newX,newY,dist){
+    const src=this.b[oldY][oldX],tgt=this.b[newY][newX],moving=src.unit;
+    dist=dist||Math.abs(newX-oldX)+Math.abs(newY-oldY);
+    if(!tgt.unit||tgt.unit.team===moving.team){
+      moving.moveLeft=Math.max(0,moving.moveLeft-dist);
+      this.executeMove(oldX,oldY,newX,newY);
+      SFX.move();
+      this.refreshVisibility();
+      return
     }
-    if(hl.moves.has(key(x,y))){
-      doMove(sel,x,y);sel=null;afterAction();render();maybeAI();return;
+    const D=tgt.unit;
+    this.revealUnit(newX,newY);
+    if(moving.team==='enemy')this.revealUnit(oldX,oldY);
+    this.triggerKillEffect(newX,newY);
+    SFX.attack();
+    moving.moveLeft=Math.max(0,moving.moveLeft-dist);
+    const finish=()=>{this.updFlagCnt();this.refreshVisibility()};
+    if(D.isFlag){
+      this.removeUnit(newX,newY);
+      this.executeMove(oldX,oldY,newX,newY);
+      finish();return
+    }
+    if(D.mine){
+      if(moving.cls===CLS.INF){this.triggerKillEffect(oldX,oldY);this.removeUnit(oldX,oldY);SFX.explosion()}
+      else{this.removeUnit(newX,newY);this.executeMove(oldX,oldY,newX,newY)}
+      finish();return
+    }
+    if(D.barrier){
+      if(moving.cls===CLS.VEH){this.triggerKillEffect(oldX,oldY);this.removeUnit(oldX,oldY);SFX.explosion()}
+      else{this.removeUnit(newX,newY);this.executeMove(oldX,oldY,newX,newY);moving.frozen=true;moving.moveLeft=0}
+      finish();return
+    }
+    if(D.antiair&&moving.flying){
+      this.triggerKillEffect(oldX,oldY);this.removeUnit(oldX,oldY);SFX.explosion();
+      finish();return
+    }
+    const ea=this.getEffectivePower(oldX,oldY,'attack',newX,newY);
+    const ed=this.getEffectivePower(newX,newY,'defense');
+    ea.supporters.forEach(s=>s.supportUsed=true);
+    ed.supporters.forEach(s=>s.supportUsed=true);
+    D.dmg+=ea.power;
+    if(!(moving.typeKey==='jagdbomber'&&D.cls===CLS.INF))moving.dmg+=ed.power;
+    let aDies=moving.dmg>=ea.power, dDies=D.dmg>=ed.power;
+    if(ea.power===ed.power&&aDies&&dDies){
+      if(moving.tieAttack&&!D.tieDefense){aDies=false;moving.dmg=Math.min(moving.dmg,Math.max(0,moving.power-1))}
+      else if(D.tieDefense&&!moving.tieAttack){dDies=false;D.dmg=Math.min(D.dmg,Math.max(0,D.power-1))}
+    }
+    if(dDies)this.removeUnit(newX,newY);
+    if(aDies){this.triggerKillEffect(oldX,oldY);this.removeUnit(oldX,oldY);SFX.explosion()}
+    else if(dDies){
+      this.executeMove(oldX,oldY,newX,newY);
+      if(D.cls===CLS.VEH){moving.frozen=true;moving.moveLeft=0}
+    }
+    else if(moving.flying){
+      if(moving.moveLeft<=0){this.triggerKillEffect(oldX,oldY);this.removeUnit(oldX,oldY);SFX.explosion()}
+      /* sonst: bleibt auf Ausgangsfeld (Ausweichen) */
+    }
+    if(!dDies&&this.b[newY][newX].unit)this.renderPiece(newX,newY);
+    if(!aDies)this.renderPiece(this.b[newY][newX].unit===moving?newX:oldX,this.b[newY][newX].unit===moving?newY:oldY);
+    finish()
+  }
+  ,executeMove(ox,oy,nx,ny){
+    const s=this.b[oy][ox],t=this.b[ny][nx],u=s.unit,p=s.el.querySelector('.piece');
+    if(!p)return;
+    p.classList.add('moving');
+    p.remove();
+    t.el.appendChild(p);
+    t.unit=u;
+    s.unit=null;
+    this.updTile(ox,oy);
+    this.updTile(nx,ny);
+    setTimeout(()=>p.classList.remove('moving'),250)
+  }
+  ,executeSpecialAttack(sx,sy,tx,ty){
+    const atk=this.b[sy][sx].unit;
+    if(!atk||!atk.special)return;
+    if(atk.special.type==='airstrike'){
+      if(!this.pendingStrike){
+        this.pendingStrike={x:tx,y:ty};
+        document.getElementById('infoText').innerHTML='<b>Luftschlag:</b> zweites Ziel antippen oder dasselbe Ziel für 70 Schaden.';
+        return
+      }
+      const p=this.pendingStrike;
+      this.pendingStrike=null;
+      this.doAirstrike(sx,sy,p.x,p.y,tx,ty);
+      this.clearSel();
+      this.afterAction(atk.team);
+      return
+    }
+    /* Artillerie-Salve: jede Salve = 1 Aktion */
+    if(atk.salvos>=3)return;
+    atk.salvos++;
+    this.triggerRangedFx(sx,sy,tx,ty);
+    this.revealUnit(tx,ty);
+    if(atk.team==='enemy')this.revealUnit(sx,sy);
+    SFX.ranged();
+    const tgt=this.b[ty][tx].unit;
+    if(tgt){
+      const ed=this.getEffectivePower(tx,ty,'defense');
+      ed.supporters.forEach(s=>s.supportUsed=true);
+      tgt.dmg+=30;
+      if(tgt.dmg>=Math.max(ed.power,tgt.power)){this.triggerKillEffect(tx,ty);this.removeUnit(tx,ty);SFX.explosion()}
+      else this.renderPiece(tx,ty)
+    }
+    this.updFlagCnt();
+    this.refreshVisibility();
+    this.clearSel();
+    this.afterAction(atk.team)
+  }
+  ,endTurn(){this.afterAction(this.turn)}
+  ,runEnemyAI(){
+    if(this.go||this.turn!=='enemy')return;
+    this.aiBusy=true;
+    const step=()=>{
+      if(this.go){this.aiBusy=false;return}
+      if(this.actionsLeft<=0){this.aiBusy=false;this.endRound();return}
+      let best=null;
+      for(let y=0;y<20;y++)for(let x=0;x<20;x++){
+        const u=this.b[y][x].unit;
+        if(!u||u.team!=='enemy'||u.frozen)continue;
+        if(u.special&&u.special.type==='artillery'&&u.salvos<3){
+          this.calcSpecialTargetsSilent(x,y).forEach(t=>{
+            const sc=this.scoreSpecialAttack(x,y,t.x,t.y);
+            if(!best||sc>best.score)best={type:'special',x,y,tx:t.x,ty:t.y,score:sc}
+          })
+        }
+        if(u.special&&u.special.type==='airstrike'&&u.moveLeft>0){
+          this.calcSpecialTargetsSilent(x,y).forEach(t=>{
+            const sc=this.scoreSpecialAttack(x,y,t.x,t.y);
+            if(!best||sc>best.score)best={type:'airstrike',x,y,tx:t.x,ty:t.y,score:sc}
+          })
+        }
+        if(u.moveLeft>0){
+          const mv=u.flying?this.calcFlightMoves(x,y,u,'enemy'):this.calcGroundMoves(x,y,u,'enemy');
+          mv.forEach(m=>{
+            const sc=this.scoreMove(x,y,m.x,m.y);
+            if(!best||sc>best.score)best={type:'move',x,y,tx:m.x,ty:m.y,dist:m.dist,score:sc}
+          })
+        }
+      }
+      document.querySelectorAll('.tile').forEach(t=>t.classList.remove('move-target','attack-target','special-target'));
+      if(!best){this.aiBusy=false;this.endGame(true);return}
+      if(best.type==='move')this.moveUnit(best.x,best.y,best.tx,best.ty,best.dist);
+      else if(best.type==='airstrike'){this.doAirstrike(best.x,best.y,best.tx,best.ty,best.tx,best.ty)}
+      else this.executeAiSpecial(best.x,best.y,best.tx,best.ty);
+      this.actionsLeft--;
+      this.updTurnDisp();
+      if(this.go){this.aiBusy=false;return}
+      setTimeout(step,650)
+    };
+    setTimeout(step,500)
+  }
+  ,calcSpecialTargetsSilent(sx,sy){
+    const u=this.b[sy][sx].unit,out=[];
+    if(!u||!u.special)return out;
+    const{range,type}=u.special;
+    for(let dy=-range;dy<=range;dy++)for(let dx=-range;dx<=range;dx++){
+      if(Math.abs(dx)+Math.abs(dy)>range||(!dx&&!dy))continue;
+      const nx=sx+dx,ny=sy+dy;
+      if(nx<0||nx>=20||ny<0||ny>=20)continue;
+      const t=this.b[ny][nx];
+      if(!t.unit||t.unit.team===u.team||t.unit.isFlag||t.unit.isMarker)continue;
+      if(type==='artillery'){
+        if(t.unit.flying)continue;
+        if(!this.losClear(sx,sy,nx,ny))continue;
+        if(t.terrain==='wald')continue
+      }
+      if(type==='airstrike'&&Math.abs(dx)+Math.abs(dy)!==1)continue;
+      out.push({x:nx,y:ny})
+    }
+    return out
+  }
+  ,scoreSpecialAttack(sx,sy,tx,ty){
+    const atk=this.b[sy][sx].unit,tgt=this.b[ty][tx].unit;
+    const known=this.enemyKnows(tx,ty);
+    let sc=10+Math.random()*3;
+    if(atk.special.type==='artillery'){
+      if(known&&tgt.dmg+30>=tgt.power)sc+=60;
+      if(known)sc+=Math.min(tgt.power,60)*0.4;
+      else sc+=8
+    }else{
+      if(tgt.antiair&&known)return-999;
+      if(known&&tgt.dmg+70>=tgt.power)sc+=55;
+      if(known)sc+=Math.min(tgt.power,70)*0.3
+    }
+    return sc
+  }
+  ,executeAiSpecial(sx,sy,tx,ty){
+    const atk=this.b[sy][sx].unit;
+    atk.salvos++;
+    this.triggerRangedFx(sx,sy,tx,ty);
+    this.revealUnit(sx,sy);
+    SFX.ranged();
+    const tgt=this.b[ty][tx].unit;
+    if(tgt){
+      const ed=this.getEffectivePower(tx,ty,'defense');
+      ed.supporters.forEach(s=>s.supportUsed=true);
+      tgt.dmg+=30;
+      if(tgt.dmg>=Math.max(ed.power,tgt.power)){this.triggerKillEffect(tx,ty);this.removeUnit(tx,ty);SFX.explosion()}
+      else this.renderPiece(tx,ty)
+    }
+    this.updFlagCnt();this.refreshVisibility()
+  }
+  ,scoreMove(sx,sy,tx,ty){
+    const tgt=this.b[ty][tx].unit,atk=this.b[sy][sx].unit;
+    if(tgt&&tgt.team==='player'){
+      const known=this.enemyKnows(tx,ty);
+      if(known&&tgt.isFlag)return 200;
+      if(!known){
+        if(ty>this.enemyFogMaxY())return 2+Math.random()*3; /* im Nebel: nicht gezielt angreifen */
+        const est=tgt.cls===CLS.AIR?45:tgt.cls===CLS.VEH?30:18;
+        return (atk.power>est?25:atk.power===est?2:-25)+Math.random()*4
+      }
+      const o=this.resolveOutcome(sx,sy,tx,ty);
+      let sc=o==='attackerWins'?45:o==='mutual'?4:o==='none'?12:-70;
+      if(tgt.power>50)sc+=18;
+      if(tgt.dmg>0)sc+=10;
+      return sc+Math.random()*4
+    }
+    let sc=(ty-sy)*1.6+Math.random()*3;
+    if(atk.commandRadius!=null)sc+=(ty-sy)*0.8;
+    if(atk.scoutRange)sc+=(ty-sy)*0.6;
+    return sc
+  }
+  ,finishEnemyTurn(){this.endRound()}
+  ,clearSel(){
+    this.sp=null;
+    this.vm=[];
+    this.st=[];
+    this.mode='move';
+    document.querySelectorAll('.tile').forEach(t=>t.classList.remove('selected-tile','move-target','attack-target','special-target'));
+    document.getElementById('abilityBtn').style.display='none'
+  }
+  ,updInfo(x,y){
+    const d=this.b[y][x],e=document.getElementById('infoEmoji'),t=document.getElementById('infoText');
+    if(d.unit){
+      const u=d.unit;
+      const visible=u.team==='player'||!this.started||(y>=this.fogMinY()&&(u.scouted||u.revealedUntil>Date.now()));
+      if(visible){
+        const em=U[u.typeKey].emoji;
+        if(em.startsWith('<svg'))e.innerHTML=em;else e.textContent=em;
+        const dmg=u.dmg>0?'<br>💥 Schaden diese Runde: '+u.dmg+'/'+u.power:'';
+        const bw=this.started&&u.move>0?'<br>⏩ BW übrig: '+u.moveLeft+'/'+u.move:'';
+        t.innerHTML='<b>'+u.name+'</b><br>⚔ '+u.power+'  ⏩ '+u.move+'<br><span class="ability-txt">'+(u.ability||'')+'</span>'+dmg+bw
+      }else{
+        e.textContent='❓';
+        t.innerHTML='<b>Gegner</b><br>'+(y<this.fogMinY()?'Im Nebel verborgen':'Verborgen ('+(u.cls===CLS.INF?'🟩 Infanterie':u.cls===CLS.AIR?'🟪 Fliegend':'🟫 Blockieren')+')')
+      }
+    }else{
+      e.textContent=d.terrain==='berg'?'⛰️':d.terrain==='wald'?'🌲':'🟩';
+      t.innerHTML='<b>'+d.terrain.toUpperCase()+'</b><br>Freies Feld'+(y>=9&&y<=10?'<br>Neutrale Zone':'')
     }
   }
-  sel=u||null;splitPrimary=null;showInfo(u);render();
+  ,endGame(playerWon){
+    this.go=!0;
+    this.clearSel();
+    const o=document.getElementById('gameOverOverlay');
+    o.querySelector('h1').textContent=playerWon?'🏆 SIEG!':'💀 NIEDERLAGE';
+    o.querySelector('h1').style.color=playerWon?'var(--accent)':'var(--enemy)';
+    o.querySelector('p').textContent=playerWon?'Alle gegnerischen Flaggen erobert.':'Alle eigenen Flaggen verloren.';
+    o.style.display='flex';
+    playerWon?SFX.victory():SFX.defeat()
+  }
+  ,canAttack(u,t){
+    if(!t||t.isMarker)return false;
+    if(t.isFlag)return true;
+    if(t.mine&&u.flying)return false;
+    if(t.barrier&&u.flying)return false;
+    if(t.antiair&&u.flying)return true; /* Flak schießt zurück: Angreifer stirbt */
+    if(t.typeKey==='jagdbomber'&&u.cls===CLS.INF)return false;
+    return true
+  }
+  ,losClear(x1,y1,x2,y2){
+    const steps=Math.max(Math.abs(x2-x1),Math.abs(y2-y1));
+    for(let i=1;i<steps;i++){
+      const x=Math.round(x1+(x2-x1)*i/steps),y=Math.round(y1+(y2-y1)*i/steps);
+      const tr=this.b[y][x].terrain;
+      if(tr==='berg'||tr==='wald')return false
+    }
+    return true
+  }
+  ,fogMinY(){
+    let m=9;
+    for(let y=0;y<20;y++)for(let x=0;x<20;x++){
+      const u=this.b[y][x].unit;
+      if(u&&u.team==='player'&&u.commandRadius!=null){
+        let r=u.commandRadius;
+        if(u.typeKey==='general'&&y>=11)r+=2;
+        m=Math.min(m,y-r)
+      }
+    }
+    return Math.max(0,m)
+  }
+  ,enemyFogMaxY(){
+    let m=10;
+    for(let y=0;y<20;y++)for(let x=0;x<20;x++){
+      const u=this.b[y][x].unit;
+      if(u&&u.team==='enemy'&&u.commandRadius!=null){
+        let r=u.commandRadius;
+        if(u.typeKey==='general'&&y<=8)r+=2;
+        m=Math.max(m,y+r)
+      }
+    }
+    return Math.min(19,m)
+  }
+  ,enemyKnows(x,y){
+    const u=this.b[y][x].unit;
+    if(!u)return false;
+    if(y>this.enemyFogMaxY())return false;
+    if(u.revealedUntil>Date.now())return true;
+    /* Aufklärung durch feindliche Private */
+    for(let yy=0;yy<20;yy++)for(let xx=0;xx<20;xx++){
+      const p=this.b[yy][xx].unit;
+      if(p&&p.team==='enemy'&&p.scoutRange&&this.chebyshev(x,y,xx,yy)<=p.scoutRange&&this.b[y][x].terrain!=='wald'&&this.losClear(xx,yy,x,y))return true
+    }
+    return false
+  }
+  ,renderPiece(x,y){
+    const d=this.b[y][x],u=d.unit,p=d.el.querySelector('.piece');
+    if(!u||!p)return;
+    const known=u.team==='player'||!this.started||u.scouted||u.revealedUntil>Date.now();
+    if(known){
+      const em=U[u.typeKey].emoji;
+      if(em.startsWith('<svg')){p.innerHTML=em;p.style.fontSize=''}
+      else{p.textContent=em;p.style.fontSize='2.8vmin'}
+      p.classList.toggle('revealed',u.team==='enemy')
+    }else{
+      p.textContent='❓';p.style.fontSize='2.8vmin';p.classList.remove('revealed')
+    }
+    let badge=p.querySelector('.dmg-badge');
+    if(u.dmg>0){
+      if(!badge){badge=document.createElement('span');badge.className='dmg-badge';p.appendChild(badge)}
+      badge.textContent='-'+u.dmg
+    }else if(badge)badge.remove()
+  }
+  ,refreshVisibility(){
+    if(!this.b.length)return;
+    /* Aufklärung: max. 3 Ziele pro Private, nicht in Wald, Sichtlinie nötig */
+    const scouted=new Set();
+    for(let y=0;y<20;y++)for(let x=0;x<20;x++){
+      const u=this.b[y][x].unit;
+      if(u&&u.team==='player'&&u.scoutRange){
+        const cands=[];
+        for(let yy=0;yy<20;yy++)for(let xx=0;xx<20;xx++){
+          const t=this.b[yy][xx].unit;
+          if(t&&t.team==='enemy'&&this.chebyshev(x,y,xx,yy)<=u.scoutRange&&this.b[yy][xx].terrain!=='wald'&&this.losClear(x,y,xx,yy))
+            cands.push({xx,yy,d:this.chebyshev(x,y,xx,yy)})
+        }
+        cands.sort((a,b)=>a.d-b.d).slice(0,3).forEach(c=>scouted.add(c.xx+','+c.yy))
+      }
+    }
+    const fogY=this.started?this.fogMinY():0;
+    for(let y=0;y<20;y++)for(let x=0;x<20;x++){
+      const d=this.b[y][x];
+      d.el.classList.toggle('fog',this.started&&y<fogY);
+      if(d.unit&&d.unit.team==='enemy'){
+        d.unit.scouted=scouted.has(x+','+y);
+        this.renderPiece(x,y)
+      }
+    }
+  }
+  ,doAirstrike(sx,sy,px,py,tx,ty){
+    const atk=this.b[sy][sx].unit;
+    if(!atk)return;
+    this.triggerRangedFx(sx,sy,px,py);
+    this.revealUnit(px,py);
+    if(atk.team==='enemy')this.revealUnit(sx,sy);
+    SFX.ranged();
+    atk.moveLeft=Math.max(0,atk.moveLeft-1);
+    const targets=(px===tx&&py===ty)?[{x:px,y:py,dmg:70}]:[{x:px,y:py,dmg:35},{x:tx,y:ty,dmg:35}];
+    /* Flak schießt automatisch zurück, wenn sie selbst angegriffen wird */
+    if(targets.some(t=>{const u=this.b[t.y][t.x].unit;return u&&u.antiair})){
+      this.triggerKillEffect(sx,sy);this.removeUnit(sx,sy);SFX.explosion();
+      this.updFlagCnt();this.refreshVisibility();return
+    }
+    const primary=this.b[py][px].unit;const primaryEff=primary?this.getEffectivePower(px,py,'defense').power:0;
+    targets.forEach(t=>{
+      const u=this.b[t.y][t.x].unit;
+      if(!u)return;
+      this.revealUnit(t.x,t.y);
+      const ed=this.getEffectivePower(t.x,t.y,'defense');
+      ed.supporters.forEach(s=>s.supportUsed=true);
+      u.dmg+=t.dmg;
+      if(u.dmg>=Math.max(ed.power,u.power)){this.triggerKillEffect(t.x,t.y);this.removeUnit(t.x,t.y);SFX.explosion()}
+      else this.renderPiece(t.x,t.y)
+    });
+    if(primary&&primary.cls!==CLS.INF&&this.b[sy][sx].unit===atk){
+      atk.dmg+=primaryEff;
+      if(atk.dmg>=atk.power){this.triggerKillEffect(sx,sy);this.removeUnit(sx,sy);SFX.explosion()}
+      else this.renderPiece(sx,sy)
+    }
+    this.updFlagCnt();this.refreshVisibility()
+  }
+  ,hasLegalAction(team){
+    for(let y=0;y<20;y++)for(let x=0;x<20;x++){
+      const u=this.b[y][x].unit;
+      if(!u||u.team!==team||u.frozen)continue;
+      if(u.special&&u.special.type==='artillery'&&u.salvos<3&&this.calcSpecialTargetsSilent(x,y).length)return true;
+      if(u.special&&u.special.type==='airstrike'&&u.moveLeft>0&&this.calcSpecialTargetsSilent(x,y).length)return true;
+      if(u.moveLeft>0){
+        const mv=u.flying?this.calcFlightMoves(x,y,u,team):this.calcGroundMoves(x,y,u,team);
+        if(mv.length)return true
+      }
+    }
+    document.querySelectorAll('.tile').forEach(t=>t.classList.remove('move-target','attack-target'));
+    return false
+  }
+  ,beginTurn(team){
+    if(this.go)return;
+    this.turn=team;
+    this.actionsLeft=3;
+    this.clearSel();
+    this.updTurnDisp();
+    this.refreshVisibility();
+    if(!this.hasLegalAction(team)){this.endGame(team==='enemy');return}
+    if(team==='enemy')this.runEnemyAI()
+  }
+  ,afterAction(team){
+    this.clearSel();
+    this.updFlagCnt();
+    this.refreshVisibility();
+    if(this.go)return;
+    this.actionsLeft--;
+    this.updTurnDisp();
+    if(this.actionsLeft>0){
+      if(!this.hasLegalAction(team)){this.actionsLeft=0}
+      else return
+    }
+    if(team===this.starter){
+      this.beginTurn(team==='player'?'enemy':'player')
+    }else{
+      this.endRound()
+    }
+  }
+  ,endRound(){
+    if(this.go)return;
+    for(let y=0;y<20;y++)for(let x=0;x<20;x++){
+      const u=this.b[y][x].unit;
+      if(u){u.dmg=0;u.moveLeft=u.move;u.supportUsed=false;u.salvos=0;u.frozen=false;this.renderPiece(x,y)}
+    }
+    this.tc++;
+    this.starter=this.starter==='player'?'enemy':'player';
+    this.refreshVisibility();
+    this.beginTurn(this.starter)
+  },buildLegend(){
+    const list=document.getElementById('legendList');
+    Object.values(U).forEach(u=>{
+      const row=document.createElement('div');
+      row.className='legend-row';
+      const icon=document.createElement('span');
+      icon.className='legend-icon';
+      if(u.emoji.startsWith('<svg'))icon.innerHTML=u.emoji;
+      else icon.textContent=u.emoji;
+      row.appendChild(icon);
+      const txt=document.createElement('div');
+      txt.className='legend-txt';
+      txt.innerHTML=`<b>${u.name}</b> <span class="legend-stats">⚔${u.power} ⏩${u.move}</span><br><span class="ability-txt">${u.ability||''}</span>`;
+      row.appendChild(txt);
+      list.appendChild(row)
+    }
+    )
+  }
+  ,toggleLegend(show){
+    const el=document.getElementById('legendOverlay');
+    el.style.display=(show===undefined?el.style.display!=='flex':show)?'flex':'none'
+  }
+  
 }
-function maybeAI(){
-  if(G.phase!=='play'||G.current!==1)return;
-  const step=()=>{if(G.phase!=='play'||G.current!==1){render();return}
-    aiTakeAction();render();
-    if(G.current===1&&G.phase==='play')setTimeout(step,650);};
-  setTimeout(step,650);
+;
+
+let musicPlaying=!1;
+
+const mtBtn=document.getElementById('musicToggle'),bgA=document.getElementById('bgMusic');
+
+function toggleMusic(){
+  if(musicPlaying){
+    bgA.pause();
+    musicPlaying=!1;
+    mtBtn.textContent='🔇'
+  }
+  else{
+    bgA.play().catch(()=>{
+      
+    }
+    );
+    musicPlaying=!0;
+    mtBtn.textContent='🔊'
+  }
+  
 }
-if(typeof document!=='undefined'){
-  newGame();autoDeploy(0);render();
-  setInterval(()=>{if(G.phase==='play')render()},1000);
-}
-if(typeof module!=='undefined')module.exports={T,KEYS,newGame,autoDeploy,countOwner,legalMoves,
-  legalAttacks,artyTargets,attackCost,resolveMelee,doMelee,doMove,fireSalvo,fogVisibleRows,
-  reconRevealed,startGame,aiTakeAction,aiTurn,addUnit,unitAt,effEnergy,hasLegalAction,
-  get G(){return G},set G(v){G=v}};
+
+mtBtn.onclick=toggleMusic;
+E.init();
+
+
 </script>
 </body>
 </html>
