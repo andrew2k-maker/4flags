@@ -940,6 +940,8 @@ const E={
     const d=this.b[y][x],u=d.unit,p=d.el.querySelector('.piece');
     if(!u||!p)return;
     const known=u.team==='player'||u.scouted||u.revealedUntil>Date.now();
+    const hiddenByFog=!known&&y<this.fogMinY();
+    p.style.visibility=hiddenByFog?'hidden':'visible';
     if(known){
       const em=U[u.typeKey].emoji;
       if(em.startsWith('<svg')){p.innerHTML=em;p.style.fontSize=''}
