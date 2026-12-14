@@ -14,9 +14,15 @@
 }
 
 /* Regelwerk-Zusätze: Klassenfarben, Nebel, Schadensanzeige */
-.piece.cls-green{border-color:#2ecc71!important;box-shadow:0 0 10px rgba(46,204,113,.55),0 3px 8px rgba(0,0,0,.6)}
-.piece.cls-brown{border-color:#a9743f!important;box-shadow:0 0 10px rgba(169,116,63,.6),0 3px 8px rgba(0,0,0,.6)}
-.piece.cls-purple{border-color:#b45cff!important;box-shadow:0 0 10px rgba(180,92,255,.6),0 3px 8px rgba(0,0,0,.6)}
+.piece-player.cls-green{border-color:#2ecc71!important;box-shadow:0 0 10px rgba(46,204,113,.55),0 3px 8px rgba(0,0,0,.6)}
+.piece-player.cls-brown{border-color:#a9743f!important;box-shadow:0 0 10px rgba(169,116,63,.6),0 3px 8px rgba(0,0,0,.6)}
+.piece-player.cls-purple{border-color:#b45cff!important;box-shadow:0 0 10px rgba(180,92,255,.6),0 3px 8px rgba(0,0,0,.6)}
+.piece.piece-enemy{border:4px solid #e53935!important;box-shadow:0 0 14px rgba(229,57,53,.55),0 3px 8px rgba(0,0,0,.6)!important}
+.piece.piece-enemy.revealed{border:4px solid #e53935!important;box-shadow:0 0 14px rgba(229,57,53,.55),0 3px 8px rgba(0,0,0,.6)!important}
+.piece.piece-enemy.revealed::after{content:'';position:absolute;inset:6px;border:2px solid transparent;border-radius:50%;pointer-events:none;box-sizing:border-box}
+.piece.piece-enemy.revealed.cls-green::after{border-color:#2ecc71;box-shadow:0 0 6px rgba(46,204,113,.7)}
+.piece.piece-enemy.revealed.cls-brown::after{border-color:#a9743f;box-shadow:0 0 6px rgba(169,116,63,.7)}
+.piece.piece-enemy.revealed.cls-purple::after{border-color:#b45cff;box-shadow:0 0 6px rgba(180,92,255,.7)}
 .tile.fog{filter:brightness(.45) saturate(.4)}
 .tile.fog .piece{visibility:visible}
 .tile.fog .terrain-emoji{opacity:.35}
