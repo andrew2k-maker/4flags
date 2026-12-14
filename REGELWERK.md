@@ -117,7 +117,7 @@ Passiv, permanent: Alle gegnerischen Einheiten im Umkreis **3 Felder** (auch dia
 - **Kommandoradius** lichtet den Nebel: Jeder Offizier (ab 2nd Lieutenant) deckt alle Reihen von der eigenen Spielfeldkante bis zu seiner Reihe **plus Radius Reihen in Richtung Gegner** auf, über die volle Breite A–T. Es zählt die Vereinigung aller Offiziere; sofort aktiv, solange der Offizier lebt. General: Radius 8 statt 6, solange er in seiner eigenen Hälfte steht.
 - Einheiten ohne Kommandoradius sehen nur ihr eigenes Feld (lokale Sichtbarkeit).
 - **Aufdeckung:** Wer kämpft oder beschossen wird, wird für **5 Sekunden** mit Identität gezeigt und danach wieder verdeckt (? in Klassenfarbe). Aufklärung durch Private deckt permanent auf, solange er in Reichweite bleibt.
-- **[ENTSCHEIDUNG]** Im Nebel ist gar nichts zu sehen (auch keine Klassenfarbe); außerhalb des Nebels sieht man Klassenfarbe + ?, Identität nur bei Aufdeckung.
+- **[ANDREW, 14.12.2026]** Gegnersteine sind immer als **Fragezeichen** (in Klassenfarbe) sichtbar, auch im Nebel und schon in der Bereitstellung; ihre Identität wird erst bei Erkundung/Aufdeckung gezeigt.
 
 ## 8. Umsetzung ins Spiel (Vorschlag)
 

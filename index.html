@@ -18,7 +18,7 @@
 .piece.cls-brown{border-color:#a9743f!important;box-shadow:0 0 10px rgba(169,116,63,.6),0 3px 8px rgba(0,0,0,.6)}
 .piece.cls-purple{border-color:#b45cff!important;box-shadow:0 0 10px rgba(180,92,255,.6),0 3px 8px rgba(0,0,0,.6)}
 .tile.fog{filter:brightness(.45) saturate(.4)}
-.tile.fog .piece{visibility:hidden}
+.tile.fog .piece{visibility:visible}
 .tile.fog .terrain-emoji{opacity:.35}
 .dmg-badge{position:absolute;bottom:-4px;right:-4px;background:#c0392b;color:#fff;font-size:9px;font-weight:900;border-radius:8px;padding:0 4px;line-height:1.5;z-index:6;pointer-events:none}
 </style>
@@ -856,7 +856,7 @@ const E={
     const d=this.b[y][x],e=document.getElementById('infoEmoji'),t=document.getElementById('infoText');
     if(d.unit){
       const u=d.unit;
-      const visible=u.team==='player'||!this.started||(y>=this.fogMinY()&&(u.scouted||u.revealedUntil>Date.now()));
+      const visible=u.team==='player'||(u.scouted||u.revealedUntil>Date.now());
       if(visible){
         const em=U[u.typeKey].emoji;
         if(em.startsWith('<svg'))e.innerHTML=em;else e.textContent=em;
@@ -939,7 +939,7 @@ const E={
   ,renderPiece(x,y){
     const d=this.b[y][x],u=d.unit,p=d.el.querySelector('.piece');
     if(!u||!p)return;
-    const known=u.team==='player'||!this.started||u.scouted||u.revealedUntil>Date.now();
+    const known=u.team==='player'||u.scouted||u.revealedUntil>Date.now();
     if(known){
       const em=U[u.typeKey].emoji;
       if(em.startsWith('<svg')){p.innerHTML=em;p.style.fontSize=''}
@@ -970,10 +970,10 @@ const E={
         cands.sort((a,b)=>a.d-b.d).slice(0,3).forEach(c=>scouted.add(c.xx+','+c.yy))
       }
     }
-    const fogY=this.started?this.fogMinY():0;
+    const fogY=this.fogMinY();
     for(let y=0;y<20;y++)for(let x=0;x<20;x++){
       const d=this.b[y][x];
-      d.el.classList.toggle('fog',this.started&&y<fogY);
+      d.el.classList.toggle('fog',y<fogY);
       if(d.unit&&d.unit.team==='enemy'){
         d.unit.scouted=scouted.has(x+','+y);
         this.renderPiece(x,y)
